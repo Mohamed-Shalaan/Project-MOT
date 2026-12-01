@@ -584,7 +584,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'mot_map_of_trials_v2';
+    // Stable canonical storage key so future updates never wipe user data
+    const CANONICAL_STORAGE_KEY = 'mot_constellation_data';
+    const LEGACY_KEYS = [
+      'mot_map_of_trials_v2',
+      'mot_map_of_trials_v1',
+      'order_constellation_v1',
+      'order_constellation_data',
+      'order_tri_path_v1',
+      'order_skill_tree_v1'
+    ];
 
     const PILLARS = {
       core: {
@@ -643,8 +652,6 @@
         fixed: true
       });
 
-      // Tier 1: Three Main Gemstones at 120° radial intervals
-      // Health at -90° (Top), Authority at +30° (Bottom-Right), Knowledge at +150° (Bottom-Left)
       const pillarConfigs = [
         {
           id: 'health',
@@ -728,7 +735,111 @@
         });
       });
 
-      return { nodes, edges };
+      return { schemaVersion: 3, nodes, edges };
+    }
+
+    // Non-destructive migration & recovery across any previous version keys in localStorage
+    function migrateGraphData(data) {
+      if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
+        return buildDefaultGraph();
+      }
+
+      const legacyShapeMap = {
+        circle: 'skill',
+        square: 'goal',
+        triangle: 'title',
+        diamond: 'habit'
+      };
+
+      const nodes = data.nodes.map(n => {
+        const copy = { ...n };
+        if (copy.tier === 0) {
+          copy.label = '';
+          copy.pillar = 'core';
+        }
+        if (copy.tier === 3 && copy.shape && legacyShapeMap[copy.shape]) {
+          // Keep user nodes intact; map old shape names cleanly if needed while preserving user labels/notes
+          if (copy.shape === 'circle') copy.shape = 'skill';
+          else if (copy.shape === 'square') copy.shape = 'goal';
+          else if (copy.shape === 'triangle') copy.shape = 'path';
+          else if (copy.shape === 'diamond') copy.shape = 'trial';
+        }
+        return copy;
+      });
+
+      return {
+        schemaVersion: 3,
+        nodes,
+        edges: data.edges.map(e => ({ ...e }))
+      };
+    }
+
+    function loadState() {
+      try {
+        // 1. Check canonical storage key first
+        const canonicalRaw = localStorage.getItem(CANONICAL_STORAGE_KEY);
+        if (canonicalRaw) {
+          const parsed = JSON.parse(canonicalRaw);
+          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+            return migrateGraphData(parsed);
+          }
+        }
+
+        // 2. Check known legacy keys from earlier versions
+        for (const key of LEGACY_KEYS) {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+              const migrated = migrateGraphData(parsed);
+              localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(migrated));
+              return migrated;
+            }
+          }
+        }
+
+        // 3. Scan any other localStorage key on this origin containing nodes & edges (e.g., from v1 prototype)
+        let bestCandidate = null;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          try {
+            const val = JSON.parse(localStorage.getItem(k));
+            if (val && Array.isArray(val.nodes) && Array.isArray(val.edges)) {
+              const hasCore = val.nodes.some(n => n.id === 'core' || n.tier === 0);
+              if (hasCore) {
+                if (!bestCandidate || val.nodes.length > bestCandidate.nodes.length) {
+                  bestCandidate = val;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (bestCandidate) {
+          const migrated = migrateGraphData(bestCandidate);
+          localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch (e) {
+        console.warn('Storage load/migration fallback:', e);
+      }
+
+      const fresh = buildDefaultGraph();
+      saveStateObj(fresh);
+      return fresh;
+    }
+
+    function saveStateObj(obj) {
+      try {
+        localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {
+        console.warn('Failed to save state:', e);
+      }
+    }
+
+    function saveState() {
+      saveStateObj(state);
     }
 
     let state = loadState();
@@ -743,29 +854,6 @@
     let selectedArchetype = 'path';
     let searchQuery = '';
     let animTime = 0;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            return parsed;
-          }
-        }
-      } catch (e) {
-        console.warn('Failed to parse saved state:', e);
-      }
-      return buildDefaultGraph();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('Failed to save state:', e);
-      }
-    }
 
     const canvas = document.getElementById('constellation');
     const ctx = canvas.getContext('2d');
@@ -799,7 +887,7 @@
       if (node.tier === 2) return 18;
       if (node.tier === 3) return 20;
       if (node.tier === 4) return 14;
-      if (node.tier === 5) return 22; // Gemstone fragment
+      if (node.tier === 5) return 22;
       return 16;
     }
 
@@ -827,7 +915,6 @@
       ctx.fillStyle = '#07080d';
       ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
-      // Subtle radial nebula glow
       const centerScreen = worldToScreen(0, 0);
       const grad = ctx.createRadialGradient(
         centerScreen.x, centerScreen.y, 10 * camera.zoom,
@@ -844,7 +931,6 @@
       ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-camera.x, -camera.y);
 
-      // Faint astrolabe rings
       [230, 430, 620].forEach((r, idx) => {
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -853,7 +939,6 @@
         ctx.stroke();
       });
 
-      // Stars
       stars.forEach(s => {
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -864,19 +949,17 @@
       ctx.restore();
     }
 
-    // Draw Amethyst Pentagon with Internal Carved Pentagram (No Text)
+    // Core: Amethyst Pentagon with internal carved pentagram (no text)
     function drawAmethystCore(x, y, r, isSelected) {
       ctx.save();
       ctx.translate(x, y);
 
-      // Outer golden astrolabe ring
       ctx.beginPath();
       ctx.arc(0, 0, r + 12, 0, Math.PI * 2);
       ctx.strokeStyle = isSelected ? '#fde047' : 'rgba(229, 190, 83, 0.45)';
       ctx.lineWidth = isSelected ? 2.5 : 1.5;
       ctx.stroke();
 
-      // Rotating arcane progress arc
       const arcStart = animTime * 0.4;
       ctx.beginPath();
       ctx.arc(0, 0, r + 12, arcStart, arcStart + Math.PI * 0.65);
@@ -884,14 +967,12 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Pentagon vertices (top vertex at -90 deg)
       const pts = [];
       for (let i = 0; i < 5; i++) {
         const angle = (-90 + i * 72) * (Math.PI / 180);
         pts.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
       }
 
-      // Outer Pentagon body with deep amethyst gradient
       const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 0, r);
       grad.addColorStop(0, '#c084fc');
       grad.addColorStop(0.55, '#7e22ce');
@@ -910,7 +991,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Facet bevel lines from outer vertices to inner pentagram vertices
       const innerR = r * 0.82;
       const pPts = [];
       for (let i = 0; i < 5; i++) {
@@ -927,7 +1007,6 @@
         ctx.stroke();
       }
 
-      // Carved Internal Pentagram (star order: 0 -> 2 -> 4 -> 1 -> 3 -> 0)
       const starOrder = [0, 2, 4, 1, 3];
       ctx.save();
       ctx.shadowColor = '#f3e8ff';
@@ -944,7 +1023,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Center jewel glint
       ctx.beginPath();
       ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
@@ -953,14 +1031,15 @@
       ctx.restore();
     }
 
-    // Draw Tier 1 Gemstones shaped as Emerald, Ruby, and Sapphire
+    // All Tier 1 Gemstones (Health, Knowledge, Authority) use the rectangular octagonal step-cut
+    // of the Emerald gem in their respective pillar colors
     function drawTier1Gemstone(node, isSelected) {
-      const p = PILLARS[node.pillar];
+      const p = PILLARS[node.pillar] || PILLARS.health;
       const r = getNodeRadius(node);
       ctx.save();
       ctx.translate(node.x, node.y);
 
-      // Subtle outer halo ring
+      // Outer circular gold ring
       ctx.beginPath();
       ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
       ctx.strokeStyle = isSelected ? '#fde047' : 'rgba(229, 190, 83, 0.35)';
@@ -975,151 +1054,63 @@
       grad.addColorStop(0.55, p.color);
       grad.addColorStop(1, p.dark);
 
-      if (node.pillar === 'health') {
-        // Emerald: Classic Rectangular Octagonal Step-Cut
-        const w = r * 0.78;
-        const h = r * 1.02;
-        const c = r * 0.26;
+      // Rectangular Octagonal Step-Cut (identical silhouette to the green Health gem)
+      const w = r * 0.78;
+      const h = r * 1.02;
+      const c = r * 0.26;
+
+      ctx.beginPath();
+      ctx.moveTo(-w + c, -h);
+      ctx.lineTo(w - c, -h);
+      ctx.lineTo(w, -h + c);
+      ctx.lineTo(w, h - c);
+      ctx.lineTo(w - c, h);
+      ctx.lineTo(-w + c, h);
+      ctx.lineTo(-w, h - c);
+      ctx.lineTo(-w, -h + c);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#e5be53';
+      ctx.stroke();
+
+      // Inner step-cut table facet
+      ctx.shadowBlur = 0;
+      const iw = w * 0.56;
+      const ih = h * 0.58;
+      const ic = c * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(-iw + ic, -ih);
+      ctx.lineTo(iw - ic, -ih);
+      ctx.lineTo(iw, -ih + ic);
+      ctx.lineTo(iw, ih - ic);
+      ctx.lineTo(iw - ic, ih);
+      ctx.lineTo(-iw + ic, ih);
+      ctx.lineTo(-iw, ih - ic);
+      ctx.lineTo(-iw, -ih + ic);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Corner facet ribs
+      [
+        [-w + c, -h, -iw + ic, -ih],
+        [w - c, -h, iw - ic, -ih],
+        [w, h - c, iw, ih - ic],
+        [-w, h - c, -iw, ih - ic]
+      ].forEach(([x1, y1, x2, y2]) => {
         ctx.beginPath();
-        ctx.moveTo(-w + c, -h);
-        ctx.lineTo(w - c, -h);
-        ctx.lineTo(w, -h + c);
-        ctx.lineTo(w, h - c);
-        ctx.lineTo(w - c, h);
-        ctx.lineTo(-w + c, h);
-        ctx.lineTo(-w, h - c);
-        ctx.lineTo(-w, -h + c);
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#e5be53';
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
         ctx.stroke();
-
-        // Inner step-cut table facet
-        ctx.shadowBlur = 0;
-        const iw = w * 0.56;
-        const ih = h * 0.58;
-        const ic = c * 0.55;
-        ctx.beginPath();
-        ctx.moveTo(-iw + ic, -ih);
-        ctx.lineTo(iw - ic, -ih);
-        ctx.lineTo(iw, -ih + ic);
-        ctx.lineTo(iw, ih - ic);
-        ctx.lineTo(iw - ic, ih);
-        ctx.lineTo(-iw + ic, ih);
-        ctx.lineTo(-iw, ih - ic);
-        ctx.lineTo(-iw, -ih + ic);
-        ctx.closePath();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        // Corner facet ribs
-        [
-          [-w + c, -h, -iw + ic, -ih],
-          [w - c, -h, iw - ic, -ih],
-          [w, h - c, iw, ih - ic],
-          [-w, h - c, -iw, ih - ic]
-        ].forEach(([x1, y1, x2, y2]) => {
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        });
-      } else if (node.pillar === 'authority') {
-        // Ruby: Cushion / Pillow Cut (matching the reference ruby gemstone)
-        const w = r * 0.84;
-        const h = r * 0.98;
-        ctx.beginPath();
-        ctx.moveTo(0, -h);
-        ctx.quadraticCurveTo(w, -h, w, 0);
-        ctx.quadraticCurveTo(w, h, 0, h);
-        ctx.quadraticCurveTo(-w, h, -w, 0);
-        ctx.quadraticCurveTo(-w, -h, 0, -h);
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#e5be53';
-        ctx.stroke();
-
-        // Inner cushion table & crown facets
-        ctx.shadowBlur = 0;
-        const tw = w * 0.48;
-        const th = h * 0.52;
-        ctx.beginPath();
-        ctx.moveTo(0, -th);
-        ctx.lineTo(tw, -th * 0.55);
-        ctx.lineTo(tw, th * 0.55);
-        ctx.lineTo(0, th);
-        ctx.lineTo(-tw, th * 0.55);
-        ctx.lineTo(-tw, -th * 0.55);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 228, 230, 0.16)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        // Facet lines radiating from table corners
-        [
-          [0, -th, 0, -h],
-          [tw, -th * 0.55, w * 0.85, -h * 0.65],
-          [tw, th * 0.55, w * 0.85, h * 0.65],
-          [0, th, 0, h],
-          [-tw, th * 0.55, -w * 0.85, h * 0.65],
-          [-tw, -th * 0.55, -w * 0.85, -h * 0.65]
-        ].forEach(([x1, y1, x2, y2]) => {
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        });
-      } else if (node.pillar === 'knowledge') {
-        // Sapphire: Brilliant Oval / Marquise-Faceted Royal Cut
-        const rx = r * 0.82;
-        const ry = r * 1.02;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#e5be53';
-        ctx.stroke();
-
-        // Inner octagonal crown table & star facets
-        ctx.shadowBlur = 0;
-        const trx = rx * 0.52;
-        const tryy = ry * 0.52;
-        const tablePts = [];
-        for (let i = 0; i < 8; i++) {
-          const a = (i * 45) * (Math.PI / 180);
-          tablePts.push({ x: Math.cos(a) * trx, y: Math.sin(a) * tryy });
-        }
-
-        ctx.beginPath();
-        tablePts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(219, 234, 254, 0.16)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-
-        tablePts.forEach((pt, i) => {
-          const a = (i * 45) * (Math.PI / 180);
-          ctx.beginPath();
-          ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(Math.cos(a) * rx, Math.sin(a) * ry);
-          ctx.stroke();
-        });
-      }
+      });
 
       ctx.restore();
     }
 
-    // Draw Tier 3 Shape Archetypes:
+    // Tier 3 Shape Archetypes:
     // 1. path  -> Four-pointed star / astroid
     // 2. goal  -> Circle with smaller circle inside
     // 3. skill -> Plus
@@ -1127,7 +1118,6 @@
     function drawArchetypeShape(shape, r) {
       ctx.beginPath();
       if (shape === 'path') {
-        // Four-pointed star / astroid
         const inner = r * 0.34;
         ctx.moveTo(0, -r * 1.18);
         ctx.quadraticCurveTo(inner * 0.6, -inner * 0.6, r * 1.18, 0);
@@ -1136,10 +1126,8 @@
         ctx.quadraticCurveTo(-inner * 0.6, -inner * 0.6, 0, -r * 1.18);
         ctx.closePath();
       } else if (shape === 'goal') {
-        // Outer circle (inner circle drawn after fill/stroke)
         ctx.arc(0, 0, r, 0, Math.PI * 2);
       } else if (shape === 'skill') {
-        // Plus sign
         const arm = r * 0.36;
         const len = r * 1.08;
         ctx.moveTo(-arm, -len);
@@ -1156,7 +1144,6 @@
         ctx.lineTo(-arm, -arm);
         ctx.closePath();
       } else if (shape === 'trial') {
-        // Kite (elongated top & sharper bottom tail)
         ctx.moveTo(0, -r * 1.15);
         ctx.lineTo(r * 0.85, -r * 0.22);
         ctx.lineTo(0, r * 1.25);
@@ -1196,7 +1183,6 @@
           ctx.stroke();
           ctx.restore();
 
-          // Traveling energy spark along lit path
           const t = (animTime * 0.35 + (fromNode.x + toNode.y) * 0.001) % 1;
           const sx = fromNode.x + (toNode.x - fromNode.x) * t;
           const sy = fromNode.y + (toNode.y - fromNode.y) * t;
@@ -1212,7 +1198,6 @@
           ctx.setLineDash([]);
         }
 
-        // Directional arrowhead for custom tiers (Tier 3+)
         if (toNode.tier >= 3) {
           const midX = (fromNode.x + toNode.x) / 2;
           const midY = (fromNode.y + toNode.y) / 2;
@@ -1266,7 +1251,6 @@
         } else if (node.tier === 1) {
           drawTier1Gemstone(node, isSelected || isHovered);
         } else if (node.tier === 2) {
-          // Sub-node
           ctx.save();
           ctx.translate(node.x, node.y);
           ctx.shadowColor = pillar.glow;
@@ -1285,7 +1269,6 @@
           ctx.fill();
           ctx.restore();
         } else if (node.tier === 3) {
-          // Custom Shape Archetype (path, goal, skill, trial)
           ctx.save();
           ctx.translate(node.x, node.y);
           if (lit) {
@@ -1299,10 +1282,8 @@
           ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#e5be53' : 'rgba(229, 190, 83, 0.45)';
           ctx.stroke();
 
-          // Inner symbol detail
           ctx.shadowBlur = 0;
           if (node.shape === 'goal') {
-            // Smaller circle inside
             ctx.beginPath();
             ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
             ctx.fillStyle = lit ? pillar.color : 'rgba(255,255,255,0.12)';
@@ -1318,7 +1299,6 @@
           }
           ctx.restore();
         } else if (node.tier === 4) {
-          // Trial Step Node
           ctx.save();
           ctx.translate(node.x, node.y);
           if (lit) {
@@ -1339,7 +1319,6 @@
           ctx.fill();
           ctx.restore();
         } else if (node.tier === 5) {
-          // Gemstone Fragment (Hexagonal Shard)
           ctx.save();
           ctx.translate(node.x, node.y);
           if (lit) {
@@ -1361,7 +1340,6 @@
           ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#fde68a' : 'rgba(229, 190, 83, 0.45)';
           ctx.stroke();
 
-          // Inner hex facet
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (-90 + i * 60) * (Math.PI / 180);
@@ -1377,7 +1355,6 @@
           ctx.restore();
         }
 
-        // Draw Label (Skipped for Core tier === 0 so no word is written on it)
         if (node.tier !== 0 && node.label) {
           ctx.save();
           ctx.font = node.tier <= 1
@@ -1412,7 +1389,6 @@
     }
     requestAnimationFrame(render);
 
-    // Hit testing
     function findNodeAt(sx, sy) {
       const w = screenToWorld(sx, sy);
       for (let i = state.nodes.length - 1; i >= 0; i--) {
@@ -1425,7 +1401,6 @@
       return null;
     }
 
-    // Mouse interactions
     canvas.addEventListener('mousedown', e => {
       if (e.button !== 0) return;
       const hit = findNodeAt(e.clientX, e.clientY);
@@ -1513,7 +1488,6 @@
       document.getElementById('connectBanner').classList.remove('visible');
     }
 
-    // Inspector UI
     const inspector = document.getElementById('inspector');
     const inspectorBody = document.getElementById('inspectorBody');
 
@@ -1719,7 +1693,6 @@
           document.getElementById('connectBanner').classList.add('visible');
         };
 
-        // Incoming edges list
         const incList = document.getElementById('incomingList');
         incoming.forEach(ed => {
           const src = state.nodes.find(n => n.id === ed.from);
@@ -1732,7 +1705,6 @@
           incList.appendChild(row);
         });
 
-        // Outgoing edges list with sever option
         const outList = document.getElementById('outgoingList');
         outgoing.forEach(ed => {
           const dst = state.nodes.find(n => n.id === ed.to);
@@ -1797,7 +1769,6 @@
       selectNode(newNode.id);
     }
 
-    // Shape Modal Handlers
     const shapeModal = document.getElementById('shapeModal');
 
     function openShapeModal(subNode) {
@@ -1853,7 +1824,6 @@
         fixed: false
       };
 
-      // Add only the requested node with no auto-generated semi-transparent trial branches
       state.nodes.push(newShapeNode);
       state.edges.push({
         id: `${sub.id}->${newShapeNode.id}`,
@@ -1866,7 +1836,6 @@
       selectNode(newShapeNode.id);
     };
 
-    // Top HUD Controls
     document.getElementById('closeInspectorBtn').onclick = () => {
       inspector.classList.remove('open');
       selectedNodeId = null;
@@ -1902,7 +1871,7 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            state = parsed;
+            state = migrateGraphData(parsed);
             saveState();
             inspector.classList.remove('open');
             selectedNodeId = null;
