@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORDER — Tri-Path Mastery Constellation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #06070b;
+      --gold-primary: #c8a45d;
+      --gold-dim: rgba(200, 164, 93, 0.28);
+      --gold-glow: rgba(245, 208, 122, 0.55);
+      --amethyst: #a855f7;
+      --emerald: #10b981;
+      --ruby: #ef4444;
+      --sapphire: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      font-family: 'Inter', sans-serif;
+      color: #e5e7eb;
+    }
+
+    .font-cinzel {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Ornate RPG Panel Styling */
+    .rpg-panel {
+      background: linear-gradient(165deg, rgba(16, 18, 27, 0.94) 0%, rgba(9, 10, 16, 0.97) 100%);
+      border: 1px solid rgba(200, 164, 93, 0.35);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(200, 164, 93, 0.06);
+      backdrop-filter: blur(12px);
+    }
+
+    .rpg-border-gold {
+      border: 1px solid rgba(200, 164, 93, 0.45);
+    }
+
+    .rpg-btn {
+      background: linear-gradient(180deg, rgba(34, 37, 52, 0.9) 0%, rgba(18, 20, 29, 0.95) 100%);
+      border: 1px solid rgba(200, 164, 93, 0.4);
+      color: #f3e5c2;
+      transition: all 0.18s ease;
+    }
+
+    .rpg-btn:hover {
+      border-color: #f3cf7a;
+      box-shadow: 0 0 14px rgba(200, 164, 93, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .rpg-btn:active {
+      transform: translateY(0);
+    }
+
+    .rpg-btn-primary {
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.35) 0%, rgba(88, 28, 135, 0.45) 100%);
+      border: 1px solid rgba(192, 132, 252, 0.65);
+      color: #f5d0fe;
+    }
+
+    .rpg-btn-primary:hover {
+      border-color: #e879f9;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Custom Scrollbar for Inspector */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 12, 18, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 164, 93, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(200, 164, 93, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas.grabbing {
+      cursor: grabbing;
+    }
+
+    canvas.linking-mode {
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Main Interactive Constellation Canvas -->
+  <canvas id="constellationCanvas"></canvas>
+
+  <!-- TOP HUD BAR -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+    <!-- Brand & Order Equilibrium -->
+    <div class="pointer-events-auto rpg-panel rounded-xl px-3.5 py-2 flex items-center gap-3">
+      <button id="btnFocusCore" title="Center on Amethyst Core" class="flex items-center gap-2.5 text-left group">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-purple-950/80 border border-purple-400/50 shadow-[0_0_15px_rgba(168,85,247,0.45)] group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-purple-300" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 21 8.5 18 20 6 20 3 8.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-cinzel font-bold text-sm sm:text-base tracking-wider text-amber-200 leading-tight">ORDER</div>
+          <div class="text-[10px] uppercase tracking-widest text-purple-300/80">Tri-Path Constellation</div>
+        </div>
+      </button>
+
+      <div class="h-7 w-px bg-amber-500/20 hidden sm:block"></div>
+
+      <!-- Gemstone Fragment Counters -->
+      <div class="flex items-center gap-2.5 text-xs">
+        <button id="btnJumpHealth" title="Jump to Emerald Health" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/35 hover:border-emerald-400 transition">
+          <span class="w-2.5 h-2.5 rotate-45 bg-emerald-400 shadow-[0_0_8px_#10b981]"></span>
+          <span class="font-semibold text-emerald-300" id="countHealth">0/0</span>
+        </button>
+        <button id="btnJumpAuthority" title="Jump to Ruby Authority" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-red-950/60 border border-red-500/35 hover:border-red-400 transition">
+          <span class="w-2.5 h-2.5 rotate-45 bg-red-400 shadow-[0_0_8px_#ef4444]"></span>
+          <span class="font-semibold text-red-300" id="countAuthority">0/0</span>
+        </button>
+        <button id="btnJumpKnowledge" title="Jump to Sapphire Knowledge" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-950/60 border border-blue-500/35 hover:border-blue-400 transition">
+          <span class="w-2.5 h-2.5 rotate-45 bg-blue-400 shadow-[0_0_8px_#3b82f6]"></span>
+          <span class="font-semibold text-blue-300" id="countKnowledge">0/0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="pointer-events-auto rpg-panel rounded-xl px-3 py-1.5 flex items-center gap-2">
+      <div class="relative flex items-center">
+        <svg class="w-4 h-4 text-amber-400/70 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search skills, trials, titles..." class="bg-black/50 border border-amber-500/30 focus:border-amber-400 rounded-lg pl-8 pr-7 py-1 text-xs text-amber-100 placeholder-gray-500 outline-none w-36 sm:w-52 transition" />
+        <button id="btnClearSearch" class="hidden absolute right-2 text-gray-400 hover:text-white text-xs">&times;</button>
+      </div>
+
+      <select id="filterSelect" class="bg-black/60 border border-amber-500/30 rounded-lg px-2 py-1 text-xs text-amber-200 outline-none cursor-pointer">
+        <option value="all">All Nodes</option>
+        <option value="available">Available Trials</option>
+        <option value="completed">Completed Paths</option>
+        <option value="fragments">Gemstone Fragments</option>
+      </select>
+    </div>
+
+    <!-- Data Persistence & Actions -->
+    <div class="pointer-events-auto rpg-panel rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-xs">
+      <span id="saveIndicator" class="text-[11px] text-emerald-400/90 px-1.5 hidden md:inline">● Saved</span>
+      <button id="btnExport" class="rpg-btn px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1" title="Export JSON Backup">
+        <span>Export</span>
+      </button>
+      <label class="rpg-btn px-2.5 py-1.5 rounded-lg font-medium cursor-pointer flex items-center gap-1" title="Import JSON Backup">
+        <span>Import</span>
+        <input id="inputImport" type="file" accept=".json" class="hidden" />
+      </label>
+      <button id="btnResetSample" class="rpg-btn px-2.5 py-1.5 rounded-lg font-medium text-amber-300/90" title="Load Starter Example or Clear">
+        <span>Preset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- LINKING / MERGE MODE BANNER -->
+  <div id="linkingBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 rpg-panel border-amber-400 px-4 py-2 rounded-full flex items-center gap-3 shadow-[0_0_25px_rgba(245,208,122,0.4)]">
+    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+    <span class="text-xs sm:text-sm font-medium text-amber-200" id="linkingBannerText">Click another Trial or Gemstone Fragment to merge paths...</span>
+    <button id="btnCancelLinking" class="px-2.5 py-0.5 rounded-full bg-red-950/80 border border-red-400/50 text-red-200 text-xs hover:bg-red-900">Cancel</button>
+  </div>
+
+  <!-- TOAST MESSAGE BOX (No alert() ever used) -->
+  <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- BOTTOM-LEFT LEGEND & ZOOM CONTROLS -->
+  <div class="fixed bottom-4 left-4 z-30 flex flex-col gap-2 pointer-events-none">
+    <!-- Shape Legend -->
+    <div class="pointer-events-auto rpg-panel rounded-xl px-3 py-2 text-[11px] text-gray-300 hidden sm:flex items-center gap-3.5">
+      <div class="flex items-center gap-1.5" title="Circle: Ongoing Skill or Capability">
+        <span class="w-3 h-3 rounded-full border border-amber-300 bg-amber-400/20 inline-block"></span>
+        <span>Skill</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Square: Concrete Goal or Milestone">
+        <span class="w-3 h-3 rounded-[2px] border border-amber-300 bg-amber-400/20 inline-block"></span>
+        <span>Goal</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Triangle: Apex Title or Archetype">
+        <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 16 16" fill="rgba(251,191,36,0.2)" stroke="currentColor" stroke-width="1.5">
+          <polygon points="8,2 14,13 2,13" />
+        </svg>
+        <span>Title</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Diamond: Recurring Habit or Ritual">
+        <span class="w-2.5 h-2.5 rotate-45 border border-amber-300 bg-amber-400/20 inline-block"></span>
+        <span>Habit</span>
+      </div>
+      <div class="h-3.5 w-px bg-amber-500/25"></div>
+      <div class="text-gray-400">Drag nodes to sculpt • Scroll to zoom</div>
+    </div>
+
+    <!-- Zoom Buttons -->
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <button id="btnZoomIn" class="rpg-btn w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base" title="Zoom In">+</button>
+      <button id="btnZoomOut" class="rpg-btn w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base" title="Zoom Out">&minus;</button>
+      <button id="btnFitView" class="rpg-btn px-3 h-9 rounded-lg text-xs font-medium" title="Fit Entire Constellation">Fit Constellation</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM-RIGHT MINIMAP -->
+  <div class="fixed bottom-4 right-4 z-20 pointer-events-auto rpg-panel rounded-xl p-1.5 hidden md:block">
+    <canvas id="minimapCanvas" width="160" height="160" class="rounded-lg bg-[#050609] cursor-pointer"></canvas>
+  </div>
+
+  <!-- RIGHT INSPECTOR DRAWER -->
+  <aside id="inspectorPanel" class="fixed top-20 right-3 sm:right-4 bottom-4 md:bottom-48 w-[calc(100vw-1.5rem)] sm:w-88 max-w-sm z-30 rpg-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-200 translate-x-[120%]">
+    <!-- Inspector Header -->
+    <div id="inspectorHeader" class="px-4 py-3 border-b border-amber-500/25 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="inspectorBadgeColor" class="w-3 h-3 rounded-full bg-purple-500"></span>
+        <span id="inspectorTierLabel" class="text-[11px] uppercase tracking-widest font-semibold text-amber-300/90">Tier 0 • Core</span>
+      </div>
+      <button id="btnCloseInspector" class="text-gray-400 hover:text-white w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10">&times;</button>
+    </div>
+
+    <!-- Inspector Scrollable Content -->
+    <div id="inspectorBody" class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </aside>
+
+  <!-- MODAL FOR ADDING SHAPE / TRIAL / PRESET -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="rpg-panel rounded-2xl w-full max-w-md p-5 space-y-4 border border-amber-400/50 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-amber-500/20 pb-2.5">
+        <h3 id="modalTitle" class="font-cinzel font-bold text-lg text-amber-200">Create Node</h3>
+        <button id="btnCloseModal" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="modalContent" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ORDER — Tri-Path Mastery Constellation
+     * Single-file interactive cosmic ARPG skill-tree & personal mastery tracker.
+     */
+
+    // =========================================================================
+    // 1. CONSTANTS, PALETTES & INITIAL STARTER ARCHITECTURE
+    // =========================================================================
+    const STORAGE_KEY = 'order_constellation_v1';
+
+    const PILLARS = {
+      order: {
+        id: 'core_order',
+        name: 'AMETHYST — ORDER',
+        shortName: 'ORDER',
+        color: '#a855f7',
+        glow: 'rgba(168, 85, 247, 0.55)',
+        darkBg: '#1e1035',
+        description: 'The central axis of equilibrium. True Order emerges when Health, Authority, and Knowledge expand in harmony.'
+      },
+      health: {
+        id: 'pillar_health',
+        name: 'EMERALD — HEALTH',
+        shortName: 'HEALTH',
+        angleDeg: -90, // Top vertex of equilateral triad
+        color: '#10b981',
+        glow: 'rgba(16, 185, 129, 0.5)',
+        darkBg: '#06281e',
+        description: 'Vitality, resilience, and inner alignment across Spiritual, Mental, and Physical realms.'
+      },
+      authority: {
+        id: 'pillar_authority',
+        name: 'RUBY — AUTHORITY',
+        shortName: 'AUTHORITY',
+        angleDeg: 30, // Bottom-Right vertex
+        color: '#ef4444',
+        glow: 'rgba(239, 68, 68, 0.5)',
+        darkBg: '#2c0b0e',
+        description: 'Sovereignty, leverage, and worldly command across Persona, Money, and Network.'
+      },
+      knowledge: {
+        id: 'pillar_knowledge',
+        name: 'SAPPHIRE — KNOWLEDGE',
+        shortName: 'KNOWLEDGE',
+        angleDeg: 150, // Bottom-Left vertex
+        color: '#3b82f6',
+        glow: 'rgba(59, 130, 246, 0.5)',
+        darkBg: '#0a1d3b',
+        description: 'Understanding of self, civilization, and cosmos across Humanities, Academia, and Naturals.'
+      }
+    };
+
+    const SUBNODE_DEFS = [
+      // Health (centered around -90 deg)
+      { id: 'sub_spiritual', pillar: 'health', role: 'Internal', title: 'Spiritual', offsetDeg: -34, desc: 'Internal domain: Meaning, stillness, spirit, and existential alignment.' },
+      { id: 'sub_mental',    pillar: 'health', role: 'Link',     title: 'Mental',    offsetDeg: 0,   desc: 'Link domain: Cognition, emotional regulation, and focus bridging spirit and body.' },
+      { id: 'sub_physical',  pillar: 'health', role: 'External', title: 'Physical',  offsetDeg: 34,  desc: 'External domain: Strength, endurance, nutrition, and somatic vitality.' },
+
+      // Authority (centered around 30 deg)
+      { id: 'sub_persona',   pillar: 'authority', role: 'Internal', title: 'Persona', offsetDeg: -34, desc: 'Internal domain: Character, presence, leadership identity, and self-command.' },
+      { id: 'sub_money',     pillar: 'authority', role: 'Link',     title: 'Money',   offsetDeg: 0,   desc: 'Link domain: Capital, value creation, and resource stewardship bridging self and society.' },
+      { id: 'sub_network',   pillar: 'authority', role: 'External', title: 'Network', offsetDeg: 34,  desc: 'External domain: Alliances, reputation, brotherhood, and social reach.' },
+
+      // Knowledge (centered around 150 deg)
+      { id: 'sub_humanities', pillar: 'knowledge', role: 'Internal', title: 'Humanities', offsetDeg: -34, desc: 'Internal domain: Philosophy, history, psychology, art, and human nature.' },
+      { id: 'sub_academia',   pillar: 'knowledge', role: 'Link',     title: 'Academia',   offsetDeg: 0,   desc: 'Link domain: Structured methodology, systems, formal rigor, and synthesis.' },
+      { id: 'sub_naturals',   pillar: 'knowledge', role: 'External', title: 'Naturals',   offsetDeg: 34,  desc: 'External domain: Physics, biology, mathematics, and laws of the physical universe.' }
+    ];
+
+    const SHAPE_META = {
+      circle:   { label: 'Skill', icon: '●', desc: 'Fluid, continuous capability honed over time.' },
+      square:   { label: 'Goal',  icon: '■', desc: 'Concrete, bounded milestone with clear completion criteria.' },
+      triangle: { label: 'Title', icon: '▲', desc: 'Apex identity, rank, or archetype claimed upon mastery.' },
+      diamond:  { label: 'Habit', icon: '◆', desc: 'Recurring ritual or discipline anchoring daily order.' }
+    };
+
+    // Generates a rich starter constellation so the user can test immediately
+    function createStarterState() {
+      const nodes = [];
+      const edges = [];
+
+      // 1. Tier 0: Amethyst Core
+      nodes.push({
+        id: 'core_order',
+        tier: 0,
+        type: 'core',
+        pillar: 'order',
+        title: 'ORDER',
+        subtitle: 'Amethyst Core',
+        notes: 'Balance Health, Authority, and Knowledge to strengthen the Amethyst Core.',
+        x: 0,
+        y: 0,
+        completed: true,
+        fixed: true
+      });
+
+      // 2. Tier 1: Three Primary Pillars
+      const R1 = 190;
+      ['health', 'authority', 'knowledge'].forEach(pKey => {
+        const p = PILLARS[pKey];
+        const rad = (p.angleDeg * Math.PI) / 180;
+        nodes.push({
+          id: p.id,
+          tier: 1,
+          type: 'pillar',
+          pillar: pKey,
+          title: p.shortName,
+          subtitle: p.name,
+          notes: p.description,
+          x: Math.cos(rad) * R1,
+          y: Math.sin(rad) * R1,
+          completed: true,
+          fixed: true
+        });
+        edges.push({ id: `e_core_${p.id}`, from: 'core_order', to: p.id, kind: 'primary' });
+      });
+
+      // 3. Tier 2: Nine Sub-Nodes (Internal, Link, External)
+      const R2 = 365;
+      SUBNODE_DEFS.forEach(sub => {
+        const p = PILLARS[sub.pillar];
+        const angleRad = ((p.angleDeg + sub.offsetDeg) * Math.PI) / 180;
+        nodes.push({
+          id: sub.id,
+          tier: 2,
+          type: 'subnode',
+          pillar: sub.pillar,
+          role: sub.role,
+          title: sub.title,
+          subtitle: `${sub.role} Pillar`,
+          notes: sub.desc,
+          x: Math.cos(angleRad) * R2,
+          y: Math.sin(angleRad) * R2,
+          completed: true,
+          fixed: true
+        });
+        edges.push({ id: `e_${p.id}_${sub.id}`, from: p.id, to: sub.id, kind: 'subnode' });
+      });
+
+      // Helper to place radial points relative to a subnode
+      const polarFrom = (parentId, dist, angleDeg) => {
+        const parent = nodes.find(n => n.id === parentId);
+        const rad = (angleDeg * Math.PI) / 180;
+        return {
+          x: Math.round(parent.x + Math.cos(rad) * dist),
+          y: Math.round(parent.y + Math.sin(rad) * dist)
+        };
+      };
+
+      // 4. Sample Shapes & Branching Paths of Trials across all 3 Pillars
+
+      // --- HEALTH SAMPLE: Physical -> Square (Goal): "Iron Endurance" ---
+      const sh1Pos = polarFrom('sub_physical', 135, -52);
+      nodes.push({
+        id: 'shape_iron',
+        tier: 3,
+        type: 'shape',
+        shape: 'square',
+        pillar: 'health',
+        parentId: 'sub_physical',
+        title: 'Iron Endurance',
+        notes: 'Forge unyielding cardiovascular & muscular stamina.',
+        x: sh1Pos.x,
+        y: sh1Pos.y,
+        completed: true
+      });
+      edges.push({ id: 'e_sub_phys_sh1', from: 'sub_physical', to: 'shape_iron', kind: 'shape' });
+
+      // Branching Trials from Iron Endurance
+      const tr1a = polarFrom('shape_iron', 110, -78);
+      const tr1b = polarFrom('shape_iron', 110, -25);
+      const tr1c = polarFrom('shape_iron', 210, -52);
+      const gem1 = polarFrom('shape_iron', 305, -52);
+
+      nodes.push(
+        { id: 'tr_run5k', tier: 4, type: 'trial', pillar: 'health', shapeId: 'shape_iron', title: 'Sub-22m 5K Run', notes: 'Completed morning tempo blocks.', x: tr1a.x, y: tr1a.y, completed: true, requirePrereqs: true },
+        { id: 'tr_lift', tier: 4, type: 'trial', pillar: 'health', shapeId: 'shape_iron', title: '2x Bodyweight Deadlift', notes: 'Posterior chain mastery.', x: tr1b.x, y: tr1b.y, completed: true, requirePrereqs: true },
+        { id: 'tr_hybrid', tier: 4, type: 'trial', pillar: 'health', shapeId: 'shape_iron', title: 'Hybrid Triathlon Sprint', notes: 'Requires both running & strength foundations.', x: tr1c.x, y: tr1c.y, completed: false, requirePrereqs: true },
+        { id: 'gem_vitality', tier: 5, type: 'fragment', pillar: 'health', shapeId: 'shape_iron', title: 'Emerald Shard of Vitality', notes: 'Awarded upon conquering Iron Endurance.', x: gem1.x, y: gem1.y, completed: false, requirePrereqs: true }
+      );
+      edges.push(
+        { id: 'e_tr1', from: 'shape_iron', to: 'tr_run5k', kind: 'trial' },
+        { id: 'e_tr2', from: 'shape_iron', to: 'tr_lift', kind: 'trial' },
+        { id: 'e_tr3', from: 'tr_run5k', to: 'tr_hybrid', kind: 'trial' },
+        { id: 'e_tr4', from: 'tr_lift', to: 'tr_hybrid', kind: 'trial' }, // Merged path!
+        { id: 'e_tr5', from: 'tr_hybrid', to: 'gem_vitality', kind: 'fragment' }
+      );
+
+      // --- AUTHORITY SAMPLE: Money -> Triangle (Title): "Sovereign Architect" ---
+      const sh2Pos = polarFrom('sub_money', 140, 30);
+      nodes.push({
+        id: 'shape_sovereign',
+        tier: 3,
+        type: 'shape',
+        shape: 'triangle',
+        pillar: 'authority',
+        parentId: 'sub_money',
+        title: 'Sovereign Architect',
+        notes: 'Build self-sustaining capital engines independent of hourly labor.',
+        x: sh2Pos.x,
+        y: sh2Pos.y,
+        completed: true
+      });
+      edges.push({ id: 'e_sub_mon_sh2', from: 'sub_money', to: 'shape_sovereign', kind: 'shape' });
+
+      const tr2a = polarFrom('shape_sovereign', 115, 5);
+      const tr2b = polarFrom('shape_sovereign', 115, 55);
+      const gem2 = polarFrom('shape_sovereign', 225, 30);
+
+      nodes.push(
+        { id: 'tr_product', tier: 4, type: 'trial', pillar: 'authority', shapeId: 'shape_sovereign', title: 'Launch Flagship Product', notes: 'Ship v1 to paying users.', x: tr2a.x, y: tr2a.y, completed: true, requirePrereqs: true },
+        { id: 'tr_reserve', tier: 4, type: 'trial', pillar: 'authority', shapeId: 'shape_sovereign', title: '12-Month Treasury Runway', notes: 'Liquid defensive reserve secured.', x: tr2b.x, y: tr2b.y, completed: false, requirePrereqs: true },
+        { id: 'gem_sovereignty', tier: 5, type: 'fragment', pillar: 'authority', shapeId: 'shape_sovereign', title: 'Ruby Shard of Dominion', notes: 'Crystallizes financial autonomy.', x: gem2.x, y: gem2.y, completed: false, requirePrereqs: true }
+      );
+      edges.push(
+        { id: 'e_tr2a', from: 'shape_sovereign', to: 'tr_product', kind: 'trial' },
+        { id: 'e_tr2b', from: 'shape_sovereign', to: 'tr_reserve', kind: 'trial' },
+        { id: 'e_tr2c', from: 'tr_product', to: 'gem_sovereignty', kind: 'fragment' },
+        { id: 'e_tr2d', from: 'tr_reserve', to: 'gem_sovereignty', kind: 'fragment' }
+      );
+
+      // --- KNOWLEDGE SAMPLE: Naturals -> Circle (Skill): "Systems & First Principles" ---
+      const sh3Pos = polarFrom('sub_naturals', 140, 184);
+      nodes.push({
+        id: 'shape_systems',
+        tier: 3,
+        type: 'shape',
+        shape: 'circle',
+        pillar: 'knowledge',
+        parentId: 'sub_naturals',
+        title: 'First-Principles Modeling',
+        notes: 'Deconstruct complex physical & computational phenomena into mathematical models.',
+        x: sh3Pos.x,
+        y: sh3Pos.y,
+        completed: true
+      });
+      edges.push({ id: 'e_sub_nat_sh3', from: 'sub_naturals', to: 'shape_systems', kind: 'shape' });
+
+      const tr3a = polarFrom('shape_systems', 115, 160);
+      const tr3b = polarFrom('shape_systems', 115, 208);
+      const gem3 = polarFrom('shape_systems', 225, 184);
+
+      nodes.push(
+        { id: 'tr_thermo', tier: 4, type: 'trial', pillar: 'knowledge', shapeId: 'shape_systems', title: 'Thermodynamics & Entropy Notes', notes: 'Synthesize core physical laws.', x: tr3a.x, y: tr3a.y, completed: true, requirePrereqs: true },
+        { id: 'tr_sim', tier: 4, type: 'trial', pillar: 'knowledge', shapeId: 'shape_systems', title: 'Build Dynamic Simulation Engine', notes: 'Code interactive simulation from scratch.', x: tr3b.x, y: tr3b.y, completed: true, requirePrereqs: true },
+        { id: 'gem_insight', tier: 5, type: 'fragment', pillar: 'knowledge', shapeId: 'shape_systems', title: 'Sapphire Shard of Clarity', notes: 'Unlocked when theory and simulation unite.', x: gem3.x, y: gem3.y, completed: true, requirePrereqs: true }
+      );
+      edges.push(
+        { id: 'e_tr3a', from: 'shape_systems', to: 'tr_thermo', kind: 'trial' },
+        { id: 'e_tr3b', from: 'shape_systems', to: 'tr_sim', kind: 'trial' },
+        { id: 'e_tr3c', from: 'tr_thermo', to: 'gem_insight', kind: 'fragment' },
+        { id: 'e_tr3d', from: 'tr_sim', to: 'gem_insight', kind: 'fragment' }
+      );
+
+      return { nodes, edges };
+    }
+
+    function createEmptySkeletonState() {
+      const full = createStarterState();
+      return {
+        nodes: full.nodes.filter(n => n.tier <= 2),
+        edges: full.edges.filter(e => {
+          const toNode = full.nodes.find(n => n.id === e.to);
+          return toNode && toNode.tier <= 2;
+        })
+      };
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    let state = {
+      nodes: [],
+      edges: []
+    };
+
+    let view = {
+      x: 0,
+      y: 0,
+      zoom: 0.72,
+      targetX: 0,
+      targetY: 0,
+      targetZoom: 0.72
+    };
+
+    let interaction = {
+      selectedNodeId: 'core_order',
+      hoveredNodeId: null,
+      draggingNodeId: null,
+      isPanning: false,
+      dragStartScreen: { x: 0, y: 0 },
+      dragStartWorld: { x: 0, y: 0 },
+      hasMovedDuringDrag: false,
+      linkingFromNodeId: null,
+      mouseScreen: { x: 0, y: 0 },
+      searchQuery: '',
+      filterMode: 'all',
+      lastPinchDist: null
+    };
+
+    // Ambient cosmic starfield
+    const stars = Array.from({ length: 240 }, () => ({
+      x: (Math.random() - 0.5) * 4500,
+      y: (Math.random() - 0.5) * 4500,
+      r: Math.random() * 1.6 + 0.3,
+      alpha: Math.random() * 0.65 + 0.15,
+      twinkleSpeed: Math.random() * 0.002 + 0.0005,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.nodes.length > 0) {
+            state = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to parse saved constellation:', e);
+      }
+      state = createStarterState();
+      saveState(false);
+    }
+
+    function saveState(showIndicator = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showIndicator) {
+          const el = document.getElementById('saveIndicator');
+          el.textContent = '● Saved';
+          el.classList.remove('opacity-40');
+        }
+      } catch (e) {
+        showToast('Storage quota exceeded. Consider exporting JSON.', 'error');
+      }
+      recalculateAutoFragments();
+      updateTopCounters();
+    }
+
+    // =========================================================================
+    // 3. GRAPH LOGIC, PREREQUISITES & EQUILIBRIUM CALCULATIONS
+    // =========================================================================
+    function getNode(id) {
+      return state.nodes.find(n => n.id === id);
+    }
+
+    function getIncomingNodes(nodeId) {
+      return state.edges
+        .filter(e => e.to === nodeId)
+        .map(e => getNode(e.from))
+        .filter(Boolean);
+    }
+
+    function getOutgoingNodes(nodeId) {
+      return state.edges
+        .filter(e => e.from === nodeId)
+        .map(e => getNode(e.to))
+        .filter(Boolean);
+    }
+
+    function isNodeUnlocked(node) {
+      if (!node) return false;
+      if (node.tier <= 3) return true; // Core, Pillars, SubNodes, Shapes are always active
+      if (node.requirePrereqs === false) return true;
+      const parents = getIncomingNodes(node.id);
+      if (parents.length === 0) return true;
+      return parents.every(p => p.completed);
+    }
+
+    // Automatically ignite/extinguish Gemstone Fragments if all incoming trials are completed
+    function recalculateAutoFragments() {
+      state.nodes.forEach(node => {
+        if (node.type === 'fragment') {
+          const parents = getIncomingNodes(node.id);
+          if (parents.length > 0) {
+            node.completed = parents.every(p => p.completed);
+          }
+        }
+      });
+    }
+
+    function computePillarStats(pillarKey) {
+      const pillarNodes = state.nodes.filter(n => n.pillar === pillarKey && (n.type === 'trial' || n.type === 'fragment'));
+      const completed = pillarNodes.filter(n => n.completed).length;
+      const total = pillarNodes.length;
+      const fragments = state.nodes.filter(n => n.pillar === pillarKey && n.type === 'fragment');
+      const earnedFragments = fragments.filter(n => n.completed).length;
+      const ratio = total === 0 ? 0 : completed / total;
+      return { completed, total, earnedFragments, totalFragments: fragments.length, ratio };
+    }
+
+    function computeOrderEquilibrium() {
+      const h = computePillarStats('health');
+      const a = computePillarStats('authority');
+      const k = computePillarStats('knowledge');
+
+      const ratios = [h.ratio, a.ratio, k.ratio];
+      const avg = (ratios[0] + ratios[1] + ratios[2]) / 3;
+      const maxDiff = Math.max(...ratios) - Math.min(...ratios);
+      // Harmony score rewards both total progress and balance across the 3 paths
+      const balanceFactor = Math.max(0, 1 - maxDiff * 0.85);
+      const orderScore = Math.round(avg * 100 * (0.4 + 0.6 * balanceFactor));
+
+      return { health: h, authority: a, knowledge: k, orderScore, balancePct: Math.round(balanceFactor * 100) };
+    }
+
+    function updateTopCounters() {
+      const eq = computeOrderEquilibrium();
+      document.getElementById('countHealth').textContent = `${eq.health.earnedFragments}/${eq.health.totalFragments}`;
+      document.getElementById('countAuthority').textContent = `${eq.authority.earnedFragments}/${eq.authority.totalFragments}`;
+      document.getElementById('countKnowledge').textContent = `${eq.knowledge.earnedFragments}/${eq.knowledge.totalFragments}`;
+    }
+
+    // =========================================================================
+    // 4. CANVAS RENDERING ENGINE (COSMIC ARPG SKILL TREE)
+    // =========================================================================
+    const canvas = document.getElementById('constellationCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mCtx = minimapCanvas.getContext('2d');
+
+    let dpr = window.devicePixelRatio || 1;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    function resizeCanvas() {
+      dpr = window.devicePixelRatio || 1;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: width / 2 + (wx - view.x) * view.zoom,
+        y: height / 2 + (wy - view.y) * view.zoom
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - width / 2) / view.zoom + view.x,
+        y: (sy - height / 2) / view.zoom + view.y
+      };
+    }
+
+    function getNodeRadius(node) {
+      switch (node.type) {
+        case 'core': return 44;
+        case 'pillar': return 30;
+        case 'subnode': return 21;
+        case 'shape': return 18;
+        case 'trial': return 12;
+        case 'fragment': return 16;
+        default: return 14;
+      }
+    }
+
+    function getPillarTheme(pillarKey) {
+      return PILLARS[pillarKey] || PILLARS.order;
+    }
+
+    function matchesSearchOrFilter(node) {
+      const q = interaction.searchQuery.trim().toLowerCase();
+      if (q) {
+        const hay = `${node.title} ${node.subtitle || ''} ${node.notes || ''} ${node.role || ''} ${node.shape || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (interaction.filterMode === 'available') {
+        return node.tier >= 4 && !node.completed && isNodeUnlocked(node);
+      }
+      if (interaction.filterMode === 'completed') {
+        return node.tier >= 3 && node.completed;
+      }
+      if (interaction.filterMode === 'fragments') {
+        return node.type === 'fragment';
+      }
+      return true;
+    }
+
+    function drawSacredGeometryBackground(time) {
+      // Subtle radial nebula glow around center
+      const center = worldToScreen(0, 0);
+      const maxR = 950 * view.zoom;
+      const grad = ctx.createRadialGradient(center.x, center.y, 10, center.x, center.y, Math.max(200, maxR));
+      grad.addColorStop(0, 'rgba(139, 92, 246, 0.11)');
+      grad.addColorStop(0.35, 'rgba(30, 27, 46, 0.08)');
+      grad.addColorStop(0.7, 'rgba(10, 12, 20, 0.03)');
+      grad.addColorStop(1, 'rgba(6, 7, 11, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Tri-directional faint sector tint
+      ['health', 'authority', 'knowledge'].forEach(pKey => {
+        const p = PILLARS[pKey];
+        const rad = (p.angleDeg * Math.PI) / 180;
+        const px = center.x + Math.cos(rad) * 320 * view.zoom;
+        const py = center.y + Math.sin(rad) * 320 * view.zoom;
+        const pGrad = ctx.createRadialGradient(px, py, 5, px, py, 460 * view.zoom);
+        pGrad.addColorStop(0, p.glow.replace('0.5', '0.09'));
+        pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(0, 0, width, height);
+      });
+
+      // Twinkling Stars (Parallax)
+      stars.forEach(s => {
+        const sx = width / 2 + (s.x - view.x * 0.35) * Math.max(0.35, view.zoom * 0.65);
+        const sy = height / 2 + (s.y - view.y * 0.35) * Math.max(0.35, view.zoom * 0.65);
+        if (sx < -10 || sx > width + 10 || sy < -10 || sy > height + 10) return;
+        const twinkle = 0.65 + 0.35 * Math.sin(time * s.twinkleSpeed + s.phase);
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha * twinkle})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Astrolabe Concentric Rings & 120-degree Axis Lines
+      ctx.save();
+      ctx.translate(center.x, center.y);
+
+      const ringRadii = [190, 365, 530, 720];
+      ringRadii.forEach((r, idx) => {
+        const sr = r * view.zoom;
+        ctx.strokeStyle = idx < 2 ? 'rgba(200, 164, 93, 0.14)' : 'rgba(200, 164, 93, 0.06)';
+        ctx.lineWidth = idx === 1 ? 1.2 : 1;
+        ctx.setLineDash(idx % 2 === 1 ? [6, 8] : []);
+        ctx.beginPath();
+        ctx.arc(0, 0, sr, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Slowly rotating outer rune ring
+      ctx.save();
+      ctx.rotate(time * 0.00004);
+      const runeR = 365 * view.zoom;
+      ctx.strokeStyle = 'rgba(200, 164, 93, 0.12)';
+      for (let i = 0; i < 36; i++) {
+        const a = (i * Math.PI * 2) / 36;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (runeR - 5 * view.zoom), Math.sin(a) * (runeR - 5 * view.zoom));
+        ctx.lineTo(Math.cos(a) * (runeR + 5 * view.zoom), Math.sin(a) * (runeR + 5 * view.zoom));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3 Primary Axis Rays extending infinitely
+      ['health', 'authority', 'knowledge'].forEach(pKey => {
+        const rad = (PILLARS[pKey].angleDeg * Math.PI) / 180;
+        ctx.strokeStyle = 'rgba(200, 164, 93, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(rad) * 1800 * view.zoom, Math.sin(rad) * 1800 * view.zoom);
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    function drawEdges(time) {
+      state.edges.forEach(edge => {
+        const fromNode = getNode(edge.from);
+        const toNode = getNode(edge.to);
+        if (!fromNode || !toNode) return;
+
+        const p1 = worldToScreen(fromNode.x, fromNode.y);
+        const p2 = worldToScreen(toNode.x, toNode.y);
+
+        // Frustum cull
+        const margin = 120;
+        if (
+          Math.max(p1.x, p2.x) < -margin ||
+          Math.min(p1.x, p2.x) > width + margin ||
+          Math.max(p1.y, p2.y) < -margin ||
+          Math.min(p1.y, p2.y) > height + margin
+        ) {
+          return;
+        }
+
+        const theme = getPillarTheme(toNode.pillar || fromNode.pillar);
+        const isLit = fromNode.completed && toNode.completed;
+        const isAvailablePath = fromNode.completed && !toNode.completed && isNodeUnlocked(toNode);
+        const isPrimary = edge.kind === 'primary' || edge.kind === 'subnode';
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+
+        if (isLit) {
+          // Glowing golden-pillar conduit (inspired by Wolcen / PoE active lines)
+          ctx.strokeStyle = isPrimary ? theme.color : '#f6d365';
+          ctx.lineWidth = (isPrimary ? 3.2 : 2.4) * Math.max(0.65, view.zoom);
+          ctx.shadowColor = isPrimary ? theme.color : '#f59e0b';
+          ctx.shadowBlur = 12 * view.zoom;
+          ctx.stroke();
+
+          // Traveling energy pulse along completed conduit
+          const pulseT = ((time * 0.00055) + (fromNode.x * 0.001)) % 1;
+          const px = p1.x + (p2.x - p1.x) * pulseT;
+          const py = p1.y + (p2.y - p1.y) * pulseT;
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.3 * Math.max(0.7, view.zoom), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (isAvailablePath) {
+          ctx.strokeStyle = 'rgba(200, 164, 93, 0.45)';
+          ctx.lineWidth = 1.8 * Math.max(0.65, view.zoom);
+          ctx.setLineDash([5 * view.zoom, 5 * view.zoom]);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+          ctx.lineWidth = 1.3 * Math.max(0.65, view.zoom);
+          ctx.stroke();
+        }
+
+        // Directional chevron at 62% of edge for Trial/Fragment DAG clarity
+        if (toNode.tier >= 4 && view.zoom > 0.45) {
+          const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+          const mx = p1.x + (p2.x - p1.x) * 0.62;
+          const my = p1.y + (p2.y - p1.y) * 0.62;
+          const sz = 4.5 * view.zoom;
+          ctx.setLineDash([]);
+          ctx.fillStyle = isLit ? '#fde68a' : 'rgba(200, 164, 93, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(mx + Math.cos(angle) * sz, my + Math.sin(angle) * sz);
+          ctx.lineTo(mx + Math.cos(angle + 2.4) * sz, my + Math.sin(angle + 2.4) * sz);
+          ctx.lineTo(mx + Math.cos(angle - 2.4) * sz, my + Math.sin(angle - 2.4) * sz);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+
+      // Draw active linking line if user is merging/connecting two nodes
+      if (interaction.linkingFromNodeId) {
+        const src = getNode(interaction.linkingFromNodeId);
+        if (src) {
+          const p1 = worldToScreen(src.x, src.y);
+          ctx.save();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(interaction.mouseScreen.x, interaction.mouseScreen.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawShapePath(ctx, shape, x, y, r) {
+      ctx.beginPath();
+      if (shape === 'square') {
+        const s = r * 0.88;
+        ctx.roundRect(x - s, y - s, s * 2, s * 2, 4 * view.zoom);
+      } else if (shape === 'triangle') {
+        const tr = r * 1.18;
+        for (let i = 0; i < 3; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+          const vx = x + Math.cos(a) * tr;
+          const vy = y + Math.sin(a) * tr;
+          if (i === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+      } else if (shape === 'diamond') {
+        const dr = r * 1.12;
+        ctx.moveTo(x, y - dr);
+        ctx.lineTo(x + dr, y);
+        ctx.lineTo(x, y + dr);
+        ctx.lineTo(x - dr, y);
+        ctx.closePath();
+      } else {
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+    }
+
+    function drawGemstoneFacet(ctx, x, y, r, color, lit) {
+      // Hexagonal / Octagonal faceted jewel
+      const sides = 6;
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / sides;
+        const vx = x + Math.cos(a) * r;
+        const vy = y + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      if (lit) {
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.3, color);
+        grad.addColorStop(1, '#0f172a');
+      } else {
+        grad.addColorStop(0, '#1e293b');
+        grad.addColorStop(1, '#090d16');
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.strokeStyle = lit ? '#fde68a' : 'rgba(200, 164, 93, 0.45)';
+      ctx.lineWidth = lit ? 2.2 : 1.4;
+      ctx.stroke();
+
+      // Inner facet crown
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / sides;
+        const vx = x + Math.cos(a) * (r * 0.52);
+        const vy = y + Math.sin(a) * (r * 0.52);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = lit ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    function drawNodes(time) {
+      const hasActiveFilter = interaction.searchQuery.trim() !== '' || interaction.filterMode !== 'all';
+
+      state.nodes.forEach(node => {
+        const pos = worldToScreen(node.x, node.y);
+        const baseR = getNodeRadius(node);
+        const r = baseR * view.zoom;
+
+        if (pos.x < -80 || pos.x > width + 80 || pos.y < -80 || pos.y > height + 80) return;
+
+        const theme = getPillarTheme(node.pillar);
+        const unlocked = isNodeUnlocked(node);
+        const isSelected = interaction.selectedNodeId === node.id;
+        const isHovered = interaction.hoveredNodeId === node.id;
+        const isMatch = matchesSearchOrFilter(node);
+
+        ctx.save();
+
+        // Dim non-matching nodes when search or filter is active
+        if (hasActiveFilter && !isMatch && node.tier >= 2) {
+          ctx.globalAlpha = 0.22;
+        }
+
+        // Selection or Hover Halo
+        if (isSelected || isHovered) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 9 * view.zoom, 0, Math.PI * 2);
+          ctx.strokeStyle = isSelected ? '#fde68a' : 'rgba(253, 230, 138, 0.55)';
+          ctx.lineWidth = isSelected ? 2.2 : 1.5;
+          if (isSelected) {
+            ctx.setLineDash([4 * view.zoom, 3 * view.zoom]);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Search Match Pulse Ring
+        if (hasActiveFilter && isMatch && node.tier >= 2) {
+          const pulse = 1 + 0.18 * Math.sin(time * 0.006);
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, (r + 8 * view.zoom) * pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // --- TIER 0: AMETHYST CORE ---
+        if (node.type === 'core') {
+          const eq = computeOrderEquilibrium();
+          // Outer ornate filigree ring
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 10 * view.zoom, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(200, 164, 93, 0.65)';
+          ctx.lineWidth = 2 * view.zoom;
+          ctx.stroke();
+
+          // Equilibrium progress arc
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 10 * view.zoom, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (eq.orderScore / 100)));
+          ctx.strokeStyle = '#e879f9';
+          ctx.lineWidth = 3 * view.zoom;
+          ctx.stroke();
+
+          ctx.shadowColor = PILLARS.order.glow;
+          ctx.shadowBlur = 24 * view.zoom;
+          drawGemstoneFacet(ctx, pos.x, pos.y, r, PILLARS.order.color, true);
+          ctx.shadowBlur = 0;
+
+          if (view.zoom > 0.35) {
+            ctx.fillStyle = '#faf5ff';
+            ctx.font = `700 ${Math.max(10, 13 * view.zoom)}px Cinzel, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ORDER', pos.x, pos.y);
+          }
+        }
+        // --- TIER 1: PRIMARY PILLARS ---
+        else if (node.type === 'pillar') {
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 6 * view.zoom, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(200, 164, 93, 0.55)';
+          ctx.lineWidth = 1.6 * view.zoom;
+          ctx.stroke();
+
+          ctx.shadowColor = theme.glow;
+          ctx.shadowBlur = 18 * view.zoom;
+          drawGemstoneFacet(ctx, pos.x, pos.y, r, theme.color, true);
+          ctx.shadowBlur = 0;
+
+          if (view.zoom > 0.32) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `700 ${Math.max(9, 11 * view.zoom)}px Cinzel, serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(node.title, pos.x, pos.y + r + 15 * view.zoom);
+          }
+        }
+        // --- TIER 2: SUB-NODES (Internal, Link, External) ---
+        else if (node.type === 'subnode') {
+          // Outer ring encodes role: Link gets a double bridge ring
+          if (node.role === 'Link') {
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, r + 4.5 * view.zoom, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(200, 164, 93, 0.65)';
+            ctx.lineWidth = 1.3 * view.zoom;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = theme.darkBg;
+          ctx.fill();
+          ctx.strokeStyle = theme.color;
+          ctx.lineWidth = 2.2 * view.zoom;
+          ctx.stroke();
+
+          // Inner core dot
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = theme.color;
+          ctx.fill();
+
+          if (view.zoom > 0.4) {
+            ctx.fillStyle = '#f1f5f9';
+            ctx.font = `600 ${Math.max(9, 11 * view.zoom)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(node.title, pos.x, pos.y + r + 13 * view.zoom);
+
+            if (view.zoom > 0.62) {
+              ctx.fillStyle = 'rgba(200, 164, 93, 0.8)';
+              ctx.font = `500 ${Math.max(7, 8.5 * view.zoom)}px Inter, sans-serif`;
+              ctx.fillText(node.role.toUpperCase(), pos.x, pos.y + r + 23 * view.zoom);
+            }
+          }
+        }
+        // --- TIER 3: USER SHAPES (Circle, Square, Triangle, Diamond) ---
+        else if (node.type === 'shape') {
+          ctx.shadowColor = theme.glow;
+          ctx.shadowBlur = 12 * view.zoom;
+          drawShapePath(ctx, node.shape, pos.x, pos.y, r);
+          ctx.fillStyle = theme.darkBg;
+          ctx.fill();
+          ctx.strokeStyle = '#f6d365';
+          ctx.lineWidth = 2.2 * view.zoom;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Inner shape accent
+          drawShapePath(ctx, node.shape, pos.x, pos.y, r * 0.48);
+          ctx.fillStyle = theme.color;
+          ctx.fill();
+
+          if (view.zoom > 0.45) {
+            ctx.fillStyle = '#fef3c7';
+            ctx.font = `600 ${Math.max(9, 11 * view.zoom)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(node.title, pos.x, pos.y + r + 14 * view.zoom);
+          }
+        }
+        // --- TIER 4: TRIAL NODES ---
+        else if (node.type === 'trial') {
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+
+          if (node.completed) {
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 12 * view.zoom;
+            ctx.fillStyle = theme.color;
+            ctx.fill();
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 2 * view.zoom;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Checkmark / bright center
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, r * 0.36, 0, Math.PI * 2);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fill();
+          } else if (unlocked) {
+            // Available & pulsing border
+            const pulseAlpha = 0.55 + 0.4 * Math.sin(time * 0.005);
+            ctx.fillStyle = '#111522';
+            ctx.fill();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${pulseAlpha})`;
+            ctx.lineWidth = 2 * view.zoom;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, r * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = theme.color;
+            ctx.fill();
+          } else {
+            // Locked
+            ctx.fillStyle = '#0b0d14';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+            ctx.lineWidth = 1.4 * view.zoom;
+            ctx.stroke();
+          }
+
+          if (view.zoom > 0.58) {
+            ctx.fillStyle = node.completed ? '#fde68a' : unlocked ? '#e2e8f0' : '#64748b';
+            ctx.font = `500 ${Math.max(8, 10 * view.zoom)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(node.title, pos.x, pos.y + r + 12 * view.zoom);
+          }
+        }
+        // --- TIER 5: GEMSTONE FRAGMENT (END GOAL) ---
+        else if (node.type === 'fragment') {
+          if (node.completed) {
+            ctx.shadowColor = theme.color;
+            ctx.shadowBlur = 22 * view.zoom;
+          }
+          drawGemstoneFacet(ctx, pos.x, pos.y, r, theme.color, node.completed);
+          ctx.shadowBlur = 0;
+
+          if (view.zoom > 0.52) {
+            ctx.fillStyle = node.completed ? '#fde68a' : '#94a3b8';
+            ctx.font = `700 ${Math.max(8, 10.5 * view.zoom)}px Cinzel, serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(node.title, pos.x, pos.y + r + 14 * view.zoom);
+          }
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawMinimap() {
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      mCtx.clearRect(0, 0, mw, mh);
+
+      // Compute bounding box of all nodes
+      let minX = -550, maxX = 550, minY = -550, maxY = 550;
+      state.nodes.forEach(n => {
+        if (n.x - 100 < minX) minX = n.x - 100;
+        if (n.x + 100 > maxX) maxX = n.x + 100;
+        if (n.y - 100 < minY) minY = n.y - 100;
+        if (n.y + 100 > maxY) maxY = n.y + 100;
+      });
+      const span = Math.max(maxX - minX, maxY - minY);
+      const scale = (mw - 16) / span;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      const toMini = (wx, wy) => ({
+        x: mw / 2 + (wx - cx) * scale,
+        y: mh / 2 + (wy - cy) * scale
+      });
+
+      // Edges
+      state.edges.forEach(e => {
+        const n1 = getNode(e.from);
+        const n2 = getNode(e.to);
+        if (!n1 || !n2) return;
+        const p1 = toMini(n1.x, n1.y);
+        const p2 = toMini(n2.x, n2.y);
+        mCtx.strokeStyle = n1.completed && n2.completed ? 'rgba(250, 204, 21, 0.55)' : 'rgba(148, 163, 184, 0.2)';
+        mCtx.lineWidth = 1;
+        mCtx.beginPath();
+        mCtx.moveTo(p1.x, p1.y);
+        mCtx.lineTo(p2.x, p2.y);
+        mCtx.stroke();
+      });
+
+      // Nodes
+      state.nodes.forEach(n => {
+        const p = toMini(n.x, n.y);
+        const theme = getPillarTheme(n.pillar);
+        mCtx.fillStyle = n.completed ? theme.color : '#475569';
+        mCtx.beginPath();
+        mCtx.arc(p.x, p.y, n.tier <= 1 ? 3 : 1.8, 0, Math.PI * 2);
+        mCtx.fill();
+      });
+
+      // Viewport rectangle
+      const topLeft = screenToWorld(0, 0);
+      const botRight = screenToWorld(width, height);
+      const mp1 = toMini(topLeft.x, topLeft.y);
+      const mp2 = toMini(botRight.x, botRight.y);
+      mCtx.strokeStyle = 'rgba(200, 164, 93, 0.75)';
+      mCtx.lineWidth = 1;
+      mCtx.strokeRect(mp1.x, mp1.y, mp2.x - mp1.x, mp2.y - mp1.y);
+    }
+
+    function renderLoop(time) {
+      // Smooth camera interpolation
+      view.x += (view.targetX - view.x) * 0.16;
+      view.y += (view.targetY - view.y) * 0.16;
+      view.zoom += (view.targetZoom - view.zoom) * 0.16;
+
+      ctx.fillStyle = '#06070b';
+      ctx.fillRect(0, 0, width, height);
+
+      drawSacredGeometryBackground(time);
+      drawEdges(time);
+      drawNodes(time);
+      drawMinimap();
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 5. POINTER, ZOOM, DRAG & MERGE INTERACTIONS
+    // =========================================================================
+    function findNodeAtScreen(sx, sy) {
+      const world = screenToWorld(sx, sy);
+      // Search top-down (higher tiers first)
+      for (let i = state.nodes.length - 1; i >= 0; i--) {
+        const n = state.nodes[i];
+        const hitR = getNodeRadius(n) + 8 / view.zoom;
+        const dx = world.x - n.x;
+        const dy = world.y - n.y;
+        if (dx * dx + dy * dy <= hitR * hitR) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      canvas.setPointerCapture(e.pointerId);
+
+      const hit = findNodeAtScreen(e.clientX, e.clientY);
+      interaction.dragStartScreen = { x: e.clientX, y: e.clientY };
+      interaction.hasMovedDuringDrag = false;
+
+      // Handle Path Merging / Linking Mode
+      if (interaction.linkingFromNodeId) {
+        if (hit && hit.id !== interaction.linkingFromNodeId && hit.tier >= 3) {
+          createCustomEdge(interaction.linkingFromNodeId, hit.id);
+        } else {
+          showToast('Select a valid Shape, Trial, or Gemstone Fragment to link.', 'info');
+        }
+        exitLinkingMode();
+        return;
+      }
+
+      if (hit && !hit.fixed) {
+        // User-created nodes (Tier 3+) can be dragged to sculpt the constellation
+        interaction.draggingNodeId = hit.id;
+        interaction.dragStartWorld = { x: hit.x, y: hit.y };
+        canvas.classList.add('grabbing');
+      } else {
+        interaction.isPanning = true;
+        interaction.dragStartWorld = { x: view.targetX, y: view.targetY };
+        canvas.classList.add('grabbing');
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      interaction.mouseScreen = { x: e.clientX, y: e.clientY };
+      const dx = e.clientX - interaction.dragStartScreen.x;
+      const dy = e.clientY - interaction.dragStartScreen.y;
+      if (Math.hypot(dx, dy) > 4) {
+        interaction.hasMovedDuringDrag = true;
+      }
+
+      if (interaction.draggingNodeId) {
+        const node = getNode(interaction.draggingNodeId);
+        if (node) {
+          node.x = Math.round(interaction.dragStartWorld.x + dx / view.zoom);
+          node.y = Math.round(interaction.dragStartWorld.y + dy / view.zoom);
+        }
+        return;
+      }
+
+      if (interaction.isPanning) {
+        view.targetX = interaction.dragStartWorld.x - dx / view.zoom;
+        view.targetY = interaction.dragStartWorld.y - dy / view.zoom;
+        return;
+      }
+
+      const hit = findNodeAtScreen(e.clientX, e.clientY);
+      interaction.hoveredNodeId = hit ? hit.id : null;
+      if (!interaction.linkingFromNodeId) {
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+      }
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      canvas.releasePointerCapture(e.pointerId);
+      canvas.classList.remove('grabbing');
+
+      if (interaction.draggingNodeId) {
+        if (interaction.hasMovedDuringDrag) {
+          saveState();
+        } else {
+          selectNode(interaction.draggingNodeId);
+        }
+        interaction.draggingNodeId = null;
+        return;
+      }
+
+      if (interaction.isPanning) {
+        interaction.isPanning = false;
+        if (!interaction.hasMovedDuringDrag) {
+          const hit = findNodeAtScreen(e.clientX, e.clientY);
+          if (hit) {
+            selectNode(hit.id);
+          } else {
+            closeInspector();
+          }
+        }
+      }
+    });
+
+    // Cursor-centered Mouse Wheel Zoom
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.14 : 0.88;
+      const newZoom = Math.min(2.4, Math.max(0.24, view.targetZoom * zoomFactor));
+
+      const worldBefore = screenToWorld(e.clientX, e.clientY);
+      view.targetZoom = newZoom;
+      // Adjust target pan so cursor stays anchored on the same world point
+      view.targetX = worldBefore.x - (e.clientX - width / 2) / newZoom;
+      view.targetY = worldBefore.y - (e.clientY - height / 2) / newZoom;
+    }, { passive: false });
+
+    // Touch Pinch Zoom Support
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (interaction.lastPinchDist) {
+          const scale = dist / interaction.lastPinchDist;
+          view.targetZoom = Math.min(2.4, Math.max(0.24, view.targetZoom * scale));
+        }
+        interaction.lastPinchDist = dist;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      interaction.lastPinchDist = null;
+    });
+
+    // Minimap Click-to-Jump
+    minimapCanvas.addEventListener('click', e => {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      let minX = -550, maxX = 550, minY = -550, maxY = 550;
+      state.nodes.forEach(n => {
+        if (n.x - 100 < minX) minX = n.x - 100;
+        if (n.x + 100 > maxX) maxX = n.x + 100;
+        if (n.y - 100 < minY) minY = n.y - 100;
+        if (n.y + 100 > maxY) maxY = n.y + 100;
+      });
+      const span = Math.max(maxX - minX, maxY - minY);
+      const scale = (minimapCanvas.width - 16) / span;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      view.targetX = cx + (mx - minimapCanvas.width / 2) / scale;
+      view.targetY = cy + (my - minimapCanvas.height / 2) / scale;
+    });
+
+    // =========================================================================
+    // 6. NODE CREATION, BRANCHING & MERGING ACTIONS
+    // =========================================================================
+    function createCustomEdge(fromId, toId) {
+      if (fromId === toId) return;
+      const exists = state.edges.some(e => (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId));
+      if (exists) {
+        showToast('These nodes are already connected.', 'info');
+        return;
+      }
+      const target = getNode(toId);
+      state.edges.push({
+        id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        from: fromId,
+        to: toId,
+        kind: target && target.type === 'fragment' ? 'fragment' : 'trial'
+      });
+      saveState();
+      renderInspector();
+      showToast('Path merged! Prerequisite dependency established.', 'success');
+    }
+
+    function removeEdge(edgeId) {
+      state.edges = state.edges.filter(e => e.id !== edgeId);
+      saveState();
+      renderInspector();
+    }
+
+    function enterLinkingMode(fromNodeId) {
+      interaction.linkingFromNodeId = fromNodeId;
+      canvas.classList.add('linking-mode');
+      document.getElementById('linkingBanner').classList.remove('hidden');
+    }
+
+    function exitLinkingMode() {
+      interaction.linkingFromNodeId = null;
+      canvas.classList.remove('linking-mode');
+      document.getElementById('linkingBanner').classList.add('hidden');
+    }
+
+    document.getElementById('btnCancelLinking').addEventListener('click', exitLinkingMode);
+
+    function openAddShapeModal(subNodeId) {
+      const subNode = getNode(subNodeId);
+      if (!subNode) return;
+
+      openModal(`Add Shape under ${subNode.title}`, `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-amber-200/90 font-medium mb-1">Choose Shape Archetype</label>
+            <div class="grid grid-cols-2 gap-2" id="shapePickerGrid">
+              ${Object.entries(SHAPE_META).map(([key, meta], i) => `
+                <label class="cursor-pointer border border-amber-500/30 rounded-xl p-2.5 bg-black/40 hover:border-amber-400 flex items-start gap-2 transition">
+                  <input type="radio" name="shapeType" value="${key}" ${i === 0 ? 'checked' : ''} class="mt-0.5 accent-amber-400" />
+                  <div>
+                    <div class="font-semibold text-amber-200">${meta.icon} ${meta.label}</div>
+                    <div class="text-[10px] text-gray-400 leading-snug">${meta.desc}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-amber-200/90 font-medium mb-1">Name of Skill / Goal / Title</label>
+            <input id="newShapeTitle" type="text" placeholder="e.g., Stoic Equanimity, Master Rust, Grandmaster..." class="w-full bg-black/60 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-amber-200/90 font-medium mb-1">Vision & Notes (Optional)</label>
+            <textarea id="newShapeNotes" rows="2" placeholder="Define what mastery looks like..." class="w-full bg-black/60 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-2 text-xs text-gray-200 outline-none"></textarea>
+          </div>
+
+          <label class="flex items-center gap-2 text-gray-300 pt-1 cursor-pointer">
+            <input id="newShapeWithSeed" type="checkbox" checked class="accent-amber-400" />
+            <span>Initialize with first Trial & Gemstone Fragment</span>
+          </label>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="rpg-btn px-3.5 py-2 rounded-lg">Cancel</button>
+            <button id="btnConfirmCreateShape" class="rpg-btn-primary px-4 py-2 rounded-lg font-semibold">Manifest Shape</button>
+          </div>
+        </div>
+      `);
+
+      setTimeout(() => document.getElementById('newShapeTitle')?.focus(), 50);
+
+      document.getElementById('btnConfirmCreateShape').addEventListener('click', () => {
+        const title = document.getElementById('newShapeTitle').value.trim();
+        if (!title) {
+          showToast('Please enter a name for your Shape.', 'error');
+          return;
+        }
+        const shapeType = document.querySelector('input[name="shapeType"]:checked').value;
+        const notes = document.getElementById('newShapeNotes').value.trim();
+        const withSeed = document.getElementById('newShapeWithSeed').checked;
+
+        // Calculate radial outward angle from Core -> SubNode with slight spread for siblings
+        const siblings = getOutgoingNodes(subNode.id);
+        const baseAngle = Math.atan2(subNode.y, subNode.x);
+        const spread = ((siblings.length % 2 === 0 ? 1 : -1) * Math.ceil(siblings.length / 2)) * 0.28;
+        const angle = baseAngle + spread;
+
+        const shapeId = 'shape_' + Date.now();
+        const sx = Math.round(subNode.x + Math.cos(angle) * 145);
+        const sy = Math.round(subNode.y + Math.sin(angle) * 145);
+
+        state.nodes.push({
+          id: shapeId,
+          tier: 3,
+          type: 'shape',
+          shape: shapeType,
+          pillar: subNode.pillar,
+          parentId: subNode.id,
+          title,
+          notes,
+          x: sx,
+          y: sy,
+          completed: true
+        });
+        state.edges.push({ id: 'e_' + Date.now(), from: subNode.id, to: shapeId, kind: 'shape' });
+
+        if (withSeed) {
+          const trialId = 'trial_' + (Date.now() + 1);
+          const fragId = 'frag_' + (Date.now() + 2);
+          const tx = Math.round(sx + Math.cos(angle) * 105);
+          const ty = Math.round(sy + Math.sin(angle) * 105);
+          const fx = Math.round(tx + Math.cos(angle) * 105);
+          const fy = Math.round(ty + Math.sin(angle) * 105);
+
+          const pillarName = PILLARS[subNode.pillar].name.split('—')[0].trim();
+
+          state.nodes.push(
+            {
+              id: trialId,
+              tier: 4,
+              type: 'trial',
+              pillar: subNode.pillar,
+              shapeId,
+              title: 'First Trial: Initiation',
+              notes: 'Define the first concrete step on this path.',
+              x: tx,
+              y: ty,
+              completed: false,
+              requirePrereqs: true
+            },
+            {
+              id: fragId,
+              tier: 5,
+              type: 'fragment',
+              pillar: subNode.pillar,
+              shapeId,
+              title: `${pillarName} Shard: ${title}`,
+              notes: 'Ignites automatically when all connected trials are conquered.',
+              x: fx,
+              y: fy,
+              completed: false,
+              requirePrereqs: true
+            }
+          );
+          state.edges.push(
+            { id: 'e_t_' + Date.now(), from: shapeId, to: trialId, kind: 'trial' },
+            { id: 'e_f_' + Date.now(), from: trialId, to: fragId, kind: 'fragment' }
+          );
+        }
+
+        saveState();
+        closeModal();
+        selectNode(shapeId);
+        showToast(`${SHAPE_META[shapeType].label} "${title}" manifested!`, 'success');
+      });
+    }
+
+    function openAddTrialModal(parentNodeId, nodeKind = 'trial') {
+      const parent = getNode(parentNodeId);
+      if (!parent) return;
+
+      const isFragment = nodeKind === 'fragment';
+      openModal(isFragment ? 'Add Gemstone Fragment' : `Branch Trial from "${parent.title}"`, `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-amber-200/90 font-medium mb-1">${isFragment ? 'Fragment Title' : 'Trial / Step Name'}</label>
+            <input id="newTrialTitle" type="text" placeholder="${isFragment ? 'e.g., Emerald Shard of Stamina' : 'e.g., Complete 30-Day Protocol'}" class="w-full bg-black/60 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-2 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-amber-200/90 font-medium mb-1">Trial Criteria / Notes</label>
+            <textarea id="newTrialNotes" rows="2" placeholder="What proves this trial has been overcome?" class="w-full bg-black/60 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-2 text-xs text-gray-200 outline-none"></textarea>
+          </div>
+          ${!isFragment ? `
+          <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+            <input id="newTrialReqPrereq" type="checkbox" checked class="accent-amber-400" />
+            <span>Require parent trial(s) to be completed first</span>
+          </label>` : ''}
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="rpg-btn px-3.5 py-2 rounded-lg">Cancel</button>
+            <button id="btnConfirmCreateTrial" class="rpg-btn-primary px-4 py-2 rounded-lg font-semibold">${isFragment ? 'Place Fragment' : 'Add Trial Node'}</button>
+          </div>
+        </div>
+      `);
+
+      setTimeout(() => document.getElementById('newTrialTitle')?.focus(), 50);
+
+      document.getElementById('btnConfirmCreateTrial').addEventListener('click', () => {
+        const title = document.getElementById('newTrialTitle').value.trim();
+        if (!title) {
+          showToast('Please enter a title.', 'error');
+          return;
+        }
+        const notes = document.getElementById('newTrialNotes').value.trim();
+        const reqPrereq = isFragment ? true : document.getElementById('newTrialReqPrereq').checked;
+
+        // Place radially outward from parent with smart angular fan-out
+        const outgoing = getOutgoingNodes(parent.id);
+        const baseAngle = Math.atan2(parent.y, parent.x);
+        const fan = ((outgoing.length % 2 === 0 ? 1 : -1) * Math.ceil(outgoing.length / 2)) * 0.36;
+        const angle = baseAngle + fan;
+        const dist = 105;
+
+        const newId = (isFragment ? 'frag_' : 'trial_') + Date.now();
+        state.nodes.push({
+          id: newId,
+          tier: isFragment ? 5 : 4,
+          type: isFragment ? 'fragment' : 'trial',
+          pillar: parent.pillar,
+          shapeId: parent.type === 'shape' ? parent.id : parent.shapeId,
+          title,
+          notes,
+          x: Math.round(parent.x + Math.cos(angle) * dist),
+          y: Math.round(parent.y + Math.sin(angle) * dist),
+          completed: false,
+          requirePrereqs: reqPrereq
+        });
+
+        state.edges.push({
+          id: 'e_' + Date.now(),
+          from: parent.id,
+          to: newId,
+          kind: isFragment ? 'fragment' : 'trial'
+        });
+
+        saveState();
+        closeModal();
+        selectNode(newId);
+        showToast(`${isFragment ? 'Gemstone Fragment' : 'Trial'} added!`, 'success');
+      });
+    }
+
+    function deleteNodeAndOrphans(nodeId) {
+      const node = getNode(nodeId);
+      if (!node || node.fixed) return;
+
+      // Remove node and any edges touching it
+      state.nodes = state.nodes.filter(n => n.id !== nodeId);
+      state.edges = state.edges.filter(e => e.from !== nodeId && e.to !== nodeId);
+
+      // If deleting a Shape, also remove its child trials/fragments
+      if (node.type === 'shape') {
+        const childIds = state.nodes.filter(n => n.shapeId === nodeId).map(n => n.id);
+        state.nodes = state.nodes.filter(n => n.shapeId !== nodeId);
+        state.edges = state.edges.filter(e => !childIds.includes(e.from) && !childIds.includes(e.to));
+      }
+
+      saveState();
+      closeInspector();
+      showToast(`Removed "${node.title}".`, 'info');
+    }
+
+    // =========================================================================
+    // 7. INSPECTOR DRAWER UI
+    // =========================================================================
+    function selectNode(nodeId) {
+      interaction.selectedNodeId = nodeId;
+      const panel = document.getElementById('inspectorPanel');
+      panel.classList.remove('translate-x-[120%]');
+      renderInspector();
+    }
+
+    function closeInspector() {
+      interaction.selectedNodeId = null;
+      document.getElementById('inspectorPanel').classList.add('translate-x-[120%]');
+    }
+
+    document.getElementById('btnCloseInspector').addEventListener('click', closeInspector);
+
+    function renderInspector() {
+      const node = getNode(interaction.selectedNodeId);
+      if (!node) return;
+
+      const theme = getPillarTheme(node.pillar);
+      const badge = document.getElementById('inspectorBadgeColor');
+      const tierLabel = document.getElementById('inspectorTierLabel');
+      const body = document.getElementById('inspectorBody');
+
+      badge.style.backgroundColor = theme.color;
+      badge.style.boxShadow = `0 0 10px ${theme.color}`;
+
+      const tierNames = {
+        0: 'Tier 0 • Amethyst Core',
+        1: `Tier 1 • Primary Pillar`,
+        2: `Tier 2 • ${node.role} Sub-Node`,
+        3: `Tier 3 • ${SHAPE_META[node.shape]?.label || 'Shape'}`,
+        4: 'Tier 4 • Path of Trials',
+        5: 'Tier 5 • Gemstone Fragment'
+      };
+      tierLabel.textContent = tierNames[node.tier] || 'Node';
+
+      const unlocked = isNodeUnlocked(node);
+      const incoming = getIncomingNodes(node.id);
+      const outgoing = getOutgoingNodes(node.id);
+      const incomingEdges = state.edges.filter(e => e.to === node.id);
+
+      let html = '';
+
+      // Editable Title & Notes for user nodes, or Display Header for fixed nodes
+      if (node.fixed) {
+        html += `
+          <div>
+            <h2 class="font-cinzel font-bold text-xl text-amber-100">${escapeHtml(node.title)}</h2>
+            <p class="text-xs text-gray-400 mt-1 leading-relaxed">${escapeHtml(node.notes || '')}</p>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="space-y-2.5">
+            <div>
+              <label class="text-[11px] uppercase tracking-wider text-amber-300/80 block mb-1">Node Title</label>
+              <input id="inspTitleInput" type="text" value="${escapeAttr(node.title)}" class="w-full bg-black/50 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-1.5 font-semibold text-amber-100 outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] uppercase tracking-wider text-amber-300/80 block mb-1">Chronicle & Notes</label>
+              <textarea id="inspNotesInput" rows="3" class="w-full bg-black/50 border border-amber-500/35 focus:border-amber-400 rounded-lg px-3 py-1.5 text-xs text-gray-200 outline-none">${escapeHtml(node.notes || '')}</textarea>
+            </div>
+          </div>
+        `;
+      }
+
+      // TIER 0: ORDER EQUILIBRIUM DASHBOARD
+      if (node.type === 'core') {
+        const eq = computeOrderEquilibrium();
+        html += `
+          <div class="rounded-xl bg-black/45 border border-purple-500/30 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-purple-200">Order Resonance</span>
+              <span class="font-cinzel font-bold text-lg text-amber-300">${eq.orderScore}%</span>
+            </div>
+            <div class="text-[11px] text-gray-400">Tri-Path Equilibrium Balance: <span class="text-purple-300 font-semibold">${eq.balancePct}%</span></div>
+
+            ${[
+              { label: 'Health (Emerald)', stat: eq.health, bar: 'bg-emerald-500' },
+              { label: 'Authority (Ruby)', stat: eq.authority, bar: 'bg-red-500' },
+              { label: 'Knowledge (Sapphire)', stat: eq.knowledge, bar: 'bg-blue-500' }
+            ].map(row => `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-gray-300">${row.label}</span>
+                  <span class="text-gray-400">${row.stat.completed}/${row.stat.total} Trials • ${row.stat.earnedFragments} Shards</span>
+                </div>
+                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                  <div class="${row.bar} h-full transition-all" style="width: ${Math.round(row.stat.ratio * 100)}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // TIER 1: PILLAR SUMMARY
+      if (node.type === 'pillar') {
+        const subs = SUBNODE_DEFS.filter(s => s.pillar === node.pillar);
+        html += `
+          <div class="space-y-2">
+            <div class="text-[11px] uppercase tracking-wider text-amber-300/80">Tri-Sub-Nodes</div>
+            ${subs.map(s => `
+              <button onclick="selectNode('${s.id}')" class="w-full text-left p-2.5 rounded-xl bg-black/45 border border-amber-500/25 hover:border-amber-400 transition flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-amber-100 text-xs">${s.title}</div>
+                  <div class="text-[10px] text-gray-400">${s.role} Domain</div>
+                </div>
+                <span class="text-amber-300 text-xs">&rarr;</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // TIER 2: SUB-NODE -> ADD SHAPE CTA
+      if (node.type === 'subnode') {
+        html += `
+          <div class="pt-1 space-y-2.5">
+            <button onclick="openAddShapeModal('${node.id}')" class="w-full rpg-btn-primary py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2">
+              <span>+ Manifest New Shape (Skill / Goal / Title / Habit)</span>
+            </button>
+            <div class="text-[11px] uppercase tracking-wider text-amber-300/80 pt-1">Active Shapes (${outgoing.length})</div>
+            ${outgoing.length === 0 ? `<div class="text-xs text-gray-500 italic">No shapes manifested here yet.</div>` : outgoing.map(sh => `
+              <button onclick="selectNode('${sh.id}')" class="w-full text-left p-2.5 rounded-xl bg-black/45 border border-amber-500/25 hover:border-amber-400 transition flex items-center justify-between">
+                <span class="text-xs font-medium text-amber-100">${SHAPE_META[sh.shape]?.icon || '●'} ${escapeHtml(sh.title)}</span>
+                <span class="text-[11px] text-gray-400">${SHAPE_META[sh.shape]?.label || ''}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // TIER 3: SHAPE -> BRANCH PATH OF TRIALS
+      if (node.type === 'shape') {
+        html += `
+          <div class="space-y-2 pt-1">
+            <button onclick="openAddTrialModal('${node.id}', 'trial')" class="w-full rpg-btn-primary py-2.5 px-3 rounded-xl font-semibold text-xs">
+              + Initiate Trial on Path
+            </button>
+            <button onclick="openAddTrialModal('${node.id}', 'fragment')" class="w-full rpg-btn py-2 px-3 rounded-xl text-xs">
+              + Add Gemstone Fragment Goal
+            </button>
+          </div>
+        `;
+      }
+
+      // TIER 4: TRIAL NODE -> COMPLETE, BRANCH, MERGE
+      if (node.type === 'trial') {
+        html += `
+          <div class="rounded-xl bg-black/45 border border-amber-500/25 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-gray-300">Status</span>
+              <span class="text-xs font-semibold ${node.completed ? 'text-emerald-400' : unlocked ? 'text-amber-300' : 'text-gray-500'}">
+                ${node.completed ? 'CONQUERED' : unlocked ? 'AVAILABLE' : 'LOCKED BY PREREQUISITES'}
+              </span>
+            </div>
+
+            <button id="btnToggleTrialComplete" class="w-full py-2.5 px-3 rounded-xl font-semibold text-xs transition ${
+              node.completed
+                ? 'bg-emerald-950/80 border border-emerald-400/60 text-emerald-200 hover:bg-emerald-900/70'
+                : 'rpg-btn-primary'
+            }">
+              ${node.completed ? '✓ Trial Conquered (Click to Undo)' : 'Mark Trial Conquered'}
+            </button>
+
+            <label class="flex items-center gap-2 text-[11px] text-gray-400 cursor-pointer pt-1">
+              <input id="inspReqPrereq" type="checkbox" ${node.requirePrereqs !== false ? 'checked' : ''} class="accent-amber-400" />
+              <span>Enforce incoming prerequisite lock</span>
+            </label>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="openAddTrialModal('${node.id}', 'trial')" class="w-full rpg-btn py-2 px-3 rounded-xl text-xs font-medium">
+              + Branch Next Trial
+            </button>
+            <button onclick="enterLinkingMode('${node.id}')" class="w-full rpg-btn py-2 px-3 rounded-xl text-xs font-medium text-amber-300">
+              ⑂ Merge / Connect to Another Node
+            </button>
+            <button onclick="openAddTrialModal('${node.id}', 'fragment')" class="w-full rpg-btn py-2 px-3 rounded-xl text-xs font-medium">
+              + Crown with Gemstone Fragment
+            </button>
+          </div>
+        `;
+      }
+
+      // TIER 5: GEMSTONE FRAGMENT
+      if (node.type === 'fragment') {
+        html += `
+          <div class="rounded-xl bg-black/45 border border-amber-500/30 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-gray-300">Shard State</span>
+              <span class="text-xs font-bold ${node.completed ? 'text-amber-300' : 'text-gray-500'}">
+                ${node.completed ? '✦ IGNITED' : 'DORMANT'}
+              </span>
+            </div>
+            <p class="text-[11px] text-gray-400">
+              A Gemstone Fragment ignites automatically once all incoming Trial paths are conquered. You can merge multiple Trial branches into this Fragment.
+            </p>
+            <button onclick="enterLinkingMode('${node.id}')" class="w-full rpg-btn py-2 px-3 rounded-xl text-xs font-medium text-amber-300 mt-1">
+              ⑂ Link / Merge Path
+            </button>
+          </div>
+        `;
+      }
+
+      // Connected Prerequisite Paths (for Tier 4 & 5)
+      if (node.tier >= 4 && incomingEdges.length > 0) {
+        html += `
+          <div class="space-y-1.5 pt-1">
+            <div class="text-[11px] uppercase tracking-wider text-amber-300/80">Incoming Paths (${incomingEdges.length})</div>
+            ${incomingEdges.map(edge => {
+              const src = getNode(edge.from);
+              if (!src) return '';
+              return `
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs">
+                  <button onclick="selectNode('${src.id}')" class="text-left truncate text-gray-200 hover:text-amber-300">
+                    ${src.completed ? '✦' : '○'} ${escapeHtml(src.title)}
+                  </button>
+                  ${incomingEdges.length > 1 ? `<button onclick="removeEdge('${edge.id}')" title="Unlink path" class="text-red-400 hover:text-red-300 ml-2 px-1">&times;</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Delete Button for User Nodes
+      if (!node.fixed) {
+        html += `
+          <div class="pt-3 border-t border-white/10">
+            <button id="btnDeleteNode" class="w-full py-2 px-3 rounded-xl bg-red-950/50 border border-red-500/35 hover:border-red-400 text-red-300 text-xs font-medium transition">
+              Dissolve Node
+            </button>
+          </div>
+        `;
+      }
+
+      body.innerHTML = html;
+
+      // Bind dynamic listeners
+      const titleInput = document.getElementById('inspTitleInput');
+      if (titleInput) {
+        titleInput.addEventListener('input', e => {
+          node.title = e.target.value;
+          saveState();
+        });
+      }
+
+      const notesInput = document.getElementById('inspNotesInput');
+      if (notesInput) {
+        notesInput.addEventListener('input', e => {
+          node.notes = e.target.value;
+          saveState();
+        });
+      }
+
+      const toggleBtn = document.getElementById('btnToggleTrialComplete');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          if (!node.completed && !isNodeUnlocked(node)) {
+            showToast('Complete prerequisite trials first (or uncheck prerequisite lock).', 'error');
+            return;
+          }
+          node.completed = !node.completed;
+          saveState();
+          renderInspector();
+          if (node.completed) {
+            showToast(`Trial "${node.title}" conquered!`, 'success');
+          }
+        });
+      }
+
+      const reqCheck = document.getElementById('inspReqPrereq');
+      if (reqCheck) {
+        reqCheck.addEventListener('change', e => {
+          node.requirePrereqs = e.target.checked;
+          saveState();
+          renderInspector();
+        });
+      }
+
+      const delBtn = document.getElementById('btnDeleteNode');
+      if (delBtn) {
+        delBtn.addEventListener('click', () => deleteNodeAndOrphans(node.id));
+      }
+    }
+
+    // =========================================================================
+    // 8. MODAL, TOASTS & HUD CONTROLS
+    // =========================================================================
+    function openModal(title, innerHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalContent').innerHTML = innerHtml;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', e => {
+      if (e.target === document.getElementById('modalBackdrop')) closeModal();
+    });
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const borderCol = type === 'success' ? 'border-emerald-400/70 text-emerald-200' : type === 'error' ? 'border-red-400/70 text-red-200' : 'border-amber-400/60 text-amber-100';
+      el.className = `rpg-panel ${borderCol} px-4 py-2 rounded-full text-xs font-medium shadow-lg transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    // Camera Jump & Zoom Buttons
+    function focusOnNode(nodeId, zoomLevel = 0.95) {
+      const n = getNode(nodeId);
+      if (!n) return;
+      view.targetX = n.x;
+      view.targetY = n.y;
+      view.targetZoom = zoomLevel;
+      selectNode(nodeId);
+    }
+
+    function fitEntireConstellation() {
+      if (state.nodes.length === 0) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      state.nodes.forEach(n => {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      });
+      const pad = 160;
+      const spanX = maxX - minX + pad * 2;
+      const spanY = maxY - minY + pad * 2;
+      view.targetX = (minX + maxX) / 2;
+      view.targetY = (minY + maxY) / 2;
+      view.targetZoom = Math.min(1.1, Math.max(0.28, Math.min(width / spanX, height / spanY)));
+    }
+
+    document.getElementById('btnFocusCore').addEventListener('click', () => focusOnNode('core_order', 0.78));
+    document.getElementById('btnJumpHealth').addEventListener('click', () => focusOnNode('pillar_health', 0.88));
+    document.getElementById('btnJumpAuthority').addEventListener('click', () => focusOnNode('pillar_authority', 0.88));
+    document.getElementById('btnJumpKnowledge').addEventListener('click', () => focusOnNode('pillar_knowledge', 0.88));
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      view.targetZoom = Math.min(2.4, view.targetZoom * 1.25);
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      view.targetZoom = Math.max(0.24, view.targetZoom * 0.8);
+    });
+    document.getElementById('btnFitView').addEventListener('click', fitEntireConstellation);
+
+    // Search & Filter Controls
+    const searchInput = document.getElementById('searchInput');
+    const btnClearSearch = document.getElementById('btnClearSearch');
+    searchInput.addEventListener('input', e => {
+      interaction.searchQuery = e.target.value;
+      btnClearSearch.classList.toggle('hidden', !interaction.searchQuery);
+    });
+    btnClearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      interaction.searchQuery = '';
+      btnClearSearch.classList.add('hidden');
+    });
+
+    document.getElementById('filterSelect').addEventListener('change', e => {
+      interaction.filterMode = e.target.value;
+    });
+
+    // Export / Import JSON
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `order-constellation-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Constellation exported to JSON.', 'success');
+    });
+
+    document.getElementById('inputImport').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+            state = parsed;
+            saveState();
+            fitEntireConstellation();
+            selectNode('core_order');
+            showToast('Constellation imported successfully!', 'success');
+          } else {
+            showToast('Invalid constellation JSON structure.', 'error');
+          }
+        } catch (err) {
+          showToast('Failed to parse JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Preset / Reset Modal
+    document.getElementById('btnResetSample').addEventListener('click', () => {
+      openModal('Constellation Presets', `
+        <div class="space-y-3 text-xs">
+          <p class="text-gray-300">Switch between the starter example constellation or a clean blank slate containing only the Core, 3 Pillars, and 9 Sub-Nodes.</p>
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <button id="btnLoadStarter" class="rpg-btn-primary p-3 rounded-xl text-left">
+              <div class="font-semibold text-amber-200">Load Starter Constellation</div>
+              <div class="text-[11px] text-purple-200/80">Includes sample Shapes, branching Trials, merged paths, and Gemstone Fragments.</div>
+            </button>
+            <button id="btnLoadBlank" class="rpg-btn p-3 rounded-xl text-left">
+              <div class="font-semibold text-amber-200">Start Fresh (Core Architecture Only)</div>
+              <div class="text-[11px] text-gray-400">Clears custom Shapes & Trials while keeping Amethyst, Health, Authority, Knowledge, and the 9 Sub-Nodes.</div>
+            </button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('btnLoadStarter').addEventListener('click', () => {
+        state = createStarterState();
+        saveState();
+        closeModal();
+        fitEntireConstellation();
+        selectNode('core_order');
+        showToast('Starter constellation loaded.', 'success');
+      });
+
+      document.getElementById('btnLoadBlank').addEventListener('click', () => {
+        state = createEmptySkeletonState();
+        saveState();
+        closeModal();
+        fitEntireConstellation();
+        selectNode('core_order');
+        showToast('Blank tri-path architecture ready.', 'info');
+      });
+    });
+
+    // =========================================================================
+    // 9. BOOTSTRAP
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      recalculateAutoFragments();
+      updateTopCounters();
+      fitEntireConstellation();
+      selectNode('core_order');
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
