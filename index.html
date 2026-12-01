@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-void: #07080d;
@@ -17,470 +17,78 @@
       --text-primary: #f3efe6;
       --text-muted: #989eb3;
       --gold: #e5be53;
-      --amethyst: #a855f7;
-      --emerald: #10b981;
-      --ruby: #ef4444;
-      --sapphire: #3b82f6;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: var(--bg-void); color: var(--text-primary); font-family: 'Inter', sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+    canvas#constellation { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas#constellation:active { cursor: grabbing; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-    }
+    .hud-top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 12px; }
+    .brand-card, .hud-controls, .legend-card { pointer-events: auto; background: var(--bg-panel); border: 1px solid var(--border-gold); border-radius: 10px; backdrop-filter: blur(12px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65); }
+    .brand-card { padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+    .brand-gem { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.7)); }
+    .brand-title h1 { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 800; letter-spacing: 0.12em; color: var(--gold); }
+    .brand-title p { font-size: 11px; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
 
-    body {
-      background: var(--bg-void);
-      color: var(--text-primary);
-      font-family: 'Inter', sans-serif;
-      overflow: hidden;
-      width: 100vw;
-      height: 100vh;
-    }
+    .hud-controls { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+    .search-input { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px; padding: 6px 10px; color: var(--text-primary); font-size: 12px; width: 185px; outline: none; }
+    .search-input:focus { border-color: var(--gold); }
 
-    canvas#constellation {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-    }
+    .btn { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.3); color: var(--text-primary); padding: 6px 11px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: 0.18s; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover { background: rgba(212, 175, 55, 0.16); border-color: var(--gold); color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(88, 28, 135, 0.55)); border-color: rgba(192, 132, 252, 0.65); color: #f5ebff; }
+    .btn-primary:hover { background: linear-gradient(135deg, rgba(168, 85, 247, 0.55), rgba(107, 33, 168, 0.75)); border-color: #e9d5ff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); border-color: #ef4444; color: #fff; }
 
-    canvas#constellation:active {
-      cursor: grabbing;
-    }
+    .inspector { position: fixed; top: 78px; right: 16px; bottom: 16px; width: 350px; background: var(--bg-panel); border: 1px solid var(--border-gold); border-radius: 12px; backdrop-filter: blur(16px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; z-index: 25; transform: translateX(380px); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden; }
+    .inspector.open { transform: translateX(0); }
+    .inspector-header { padding: 16px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .tier-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .inspector-title { font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700; color: #fff; }
+    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
+    .close-btn:hover { color: #fff; }
+    .inspector-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
 
-    /* Top HUD */
-    .hud-top {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-      z-index: 20;
-      gap: 12px;
-    }
+    .field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; display: block; }
+    .text-input, .textarea-input, .select-input { width: 100%; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 7px; padding: 8px 10px; color: var(--text-primary); font-family: inherit; font-size: 13px; outline: none; user-select: text; }
+    .text-input:focus, .textarea-input:focus, .select-input:focus { border-color: var(--gold); }
+    .textarea-input { min-height: 70px; resize: vertical; }
 
-    .brand-card {
-      pointer-events: auto;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-gold);
-      border-radius: 10px;
-      padding: 10px 16px;
-      backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
-    }
+    .list-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+    .list-card:hover { border-color: var(--gold); background: rgba(212, 175, 55, 0.08); }
 
-    .brand-gem {
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.7));
-    }
+    .hud-bottom { position: fixed; bottom: 16px; left: 16px; display: flex; align-items: center; z-index: 20; pointer-events: none; }
+    .legend-card { padding: 8px 14px; display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-muted); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-symbol { color: var(--gold); font-weight: 700; font-size: 13px; }
 
-    .brand-title h1 {
-      font-family: 'Cinzel', serif;
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      color: var(--gold);
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4, 5, 10, 0.78); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #0e101a; border: 1px solid var(--border-gold-bright); border-radius: 14px; width: 440px; max-width: 92vw; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; gap: 16px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px; }
+    .modal-header h2 { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold); letter-spacing: 0.06em; }
 
-    .brand-title p {
-      font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
+    .archetype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .archetype-option { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9px; padding: 11px; cursor: pointer; transition: 0.16s; }
+    .archetype-option:hover { border-color: rgba(229, 190, 83, 0.5); }
+    .archetype-option.selected { border-color: var(--gold); background: rgba(229, 190, 83, 0.12); box-shadow: 0 0 16px rgba(229, 190, 83, 0.15); }
+    .archetype-title { font-size: 13px; font-weight: 600; color: var(--gold); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .archetype-desc { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 
-    .hud-controls {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-gold);
-      border-radius: 10px;
-      padding: 8px 12px;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
-    }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .status-conquered { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .status-active { background: rgba(229, 190, 83, 0.15); color: #fde68a; border: 1px solid rgba(229, 190, 83, 0.4); }
 
-    .search-input {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      padding: 6px 10px;
-      color: var(--text-primary);
-      font-size: 12px;
-      width: 190px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .search-input:focus {
-      border-color: var(--gold);
-    }
-
-    .btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      color: var(--text-primary);
-      padding: 6px 11px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.18s;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .btn:hover {
-      background: rgba(212, 175, 55, 0.16);
-      border-color: var(--gold);
-      color: #fff;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(88, 28, 135, 0.55));
-      border-color: rgba(192, 132, 252, 0.65);
-      color: #f5ebff;
-    }
-
-    .btn-primary:hover {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.55), rgba(107, 33, 168, 0.75));
-      border-color: #e9d5ff;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-    }
-
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.28);
-      border-color: #ef4444;
-      color: #fff;
-    }
-
-    /* Right Inspector Panel */
-    .inspector {
-      position: fixed;
-      top: 78px;
-      right: 16px;
-      bottom: 16px;
-      width: 350px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-gold);
-      border-radius: 12px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
-      display: flex;
-      flex-direction: column;
-      z-index: 25;
-      transform: translateX(380px);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-      overflow: hidden;
-    }
-
-    .inspector.open {
-      transform: translateX(0);
-    }
-
-    .inspector-header {
-      padding: 16px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .tier-badge {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
-
-    .tier-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .inspector-title {
-      font-family: 'Cinzel', serif;
-      font-size: 18px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .close-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 18px;
-      cursor: pointer;
-      padding: 2px 6px;
-    }
-
-    .close-btn:hover {
-      color: #fff;
-    }
-
-    .inspector-body {
-      padding: 16px 18px;
-      overflow-y: auto;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .field-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 6px;
-      display: block;
-    }
-
-    .text-input, .textarea-input, .select-input {
-      width: 100%;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      border-radius: 7px;
-      padding: 8px 10px;
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 13px;
-      outline: none;
-      user-select: text;
-    }
-
-    .text-input:focus, .textarea-input:focus, .select-input:focus {
-      border-color: var(--gold);
-    }
-
-    .textarea-input {
-      min-height: 70px;
-      resize: vertical;
-    }
-
-    .list-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .list-card:hover {
-      border-color: var(--gold);
-      background: rgba(212, 175, 55, 0.08);
-    }
-
-    /* Bottom Legend / Controls */
-    .hud-bottom {
-      position: fixed;
-      bottom: 16px;
-      left: 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      z-index: 20;
-      pointer-events: none;
-    }
-
-    .legend-card {
-      pointer-events: auto;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-gold);
-      border-radius: 10px;
-      padding: 8px 14px;
-      backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-symbol {
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 5, 10, 0.78);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-card {
-      background: #0e101a;
-      border: 1px solid var(--border-gold-bright);
-      border-radius: 14px;
-      width: 440px;
-      max-width: 92vw;
-      padding: 22px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 12px;
-    }
-
-    .modal-header h2 {
-      font-family: 'Cinzel', serif;
-      font-size: 17px;
-      color: var(--gold);
-      letter-spacing: 0.06em;
-    }
-
-    .archetype-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .archetype-option {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 9px;
-      padding: 11px;
-      cursor: pointer;
-      transition: all 0.16s;
-    }
-
-    .archetype-option:hover {
-      border-color: rgba(229, 190, 83, 0.5);
-    }
-
-    .archetype-option.selected {
-      border-color: var(--gold);
-      background: rgba(229, 190, 83, 0.12);
-      box-shadow: 0 0 16px rgba(229, 190, 83, 0.15);
-    }
-
-    .archetype-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
-
-    .archetype-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.35;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 4px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .status-conquered {
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-    }
-
-    .status-active {
-      background: rgba(229, 190, 83, 0.15);
-      color: #fde68a;
-      border: 1px solid rgba(229, 190, 83, 0.4);
-    }
-
-    .banner-tip {
-      position: fixed;
-      top: 78px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(168, 85, 247, 0.22);
-      border: 1px solid rgba(192, 132, 252, 0.75);
-      color: #f3e8ff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      z-index: 40;
-      display: none;
-      backdrop-filter: blur(10px);
-    }
-
-    .banner-tip.visible {
-      display: block;
-    }
+    .banner-tip { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.75); color: #f3e8ff; padding: 8px 16px; border-radius: 999px; font-size: 12px; z-index: 40; display: none; backdrop-filter: blur(10px); }
+    .banner-tip.visible { display: block; }
   </style>
 </head>
 <body>
   <canvas id="constellation"></canvas>
 
-  <!-- Top HUD -->
   <div class="hud-top">
     <div class="brand-card">
       <div class="brand-gem">
@@ -509,7 +117,6 @@
     Click another Trial, Shape, or Gemstone Fragment node to forge a connection — or press ESC to cancel.
   </div>
 
-  <!-- Right Inspector -->
   <aside class="inspector" id="inspector">
     <div class="inspector-header">
       <div>
@@ -524,7 +131,6 @@
     <div class="inspector-body" id="inspectorBody"></div>
   </aside>
 
-  <!-- Bottom Legend -->
   <div class="hud-bottom">
     <div class="legend-card">
       <div class="legend-item"><span class="legend-symbol">✦</span> Path (Astroid)</div>
@@ -536,14 +142,12 @@
     </div>
   </div>
 
-  <!-- Manifest Shape Modal -->
   <div class="modal-backdrop" id="shapeModal">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="shapeModalTitle">Manifest Node under Sub-Node</h2>
         <button class="close-btn" id="closeShapeModal">✕</button>
       </div>
-
       <div>
         <label class="field-label">Choose Shape Archetype</label>
         <div class="archetype-grid" id="archetypeGrid">
@@ -565,17 +169,14 @@
           </div>
         </div>
       </div>
-
       <div>
         <label class="field-label">Name</label>
         <input type="text" id="newShapeName" class="text-input" placeholder="e.g., Stoic Equanimity, Full Stack Mastery..." />
       </div>
-
       <div>
         <label class="field-label">Vision & Notes (Optional)</label>
         <textarea id="newShapeNotes" class="textarea-input" placeholder="Define what mastery or completion looks like..."></textarea>
       </div>
-
       <div class="modal-actions">
         <button class="btn" id="cancelShapeBtn">Cancel</button>
         <button class="btn btn-primary" id="confirmShapeBtn">Manifest Shape</button>
@@ -584,48 +185,19 @@
   </div>
 
   <script>
-    // Stable canonical storage key so future updates never wipe user data
+    // Permanent storage key + non-destructive migration from all older keys
     const CANONICAL_STORAGE_KEY = 'mot_constellation_data';
     const LEGACY_KEYS = [
-      'mot_map_of_trials_v2',
-      'mot_map_of_trials_v1',
-      'order_constellation_v1',
-      'order_constellation_data',
-      'order_tri_path_v1',
-      'order_skill_tree_v1'
+      'mot_map_of_trials_v2', 'mot_map_of_trials_v1',
+      'order_constellation_v1', 'order_constellation_data',
+      'order_tri_path_v1', 'order_skill_tree_v1'
     ];
 
     const PILLARS = {
-      core: {
-        color: '#a855f7',
-        glow: 'rgba(168, 85, 247, 0.55)',
-        light: '#e9d5ff',
-        dark: '#3b0764'
-      },
-      health: {
-        name: 'HEALTH',
-        gem: 'Emerald',
-        color: '#10b981',
-        glow: 'rgba(16, 185, 129, 0.5)',
-        light: '#6ee7b7',
-        dark: '#064e3b'
-      },
-      authority: {
-        name: 'AUTHORITY',
-        gem: 'Ruby',
-        color: '#ef4444',
-        glow: 'rgba(239, 68, 68, 0.5)',
-        light: '#fca5a5',
-        dark: '#7f1d1d'
-      },
-      knowledge: {
-        name: 'KNOWLEDGE',
-        gem: 'Sapphire',
-        color: '#3b82f6',
-        glow: 'rgba(59, 130, 246, 0.5)',
-        light: '#93c5fd',
-        dark: '#1e3a8a'
-      }
+      core: { color: '#a855f7', glow: 'rgba(168, 85, 247, 0.55)', light: '#e9d5ff', dark: '#3b0764' },
+      health: { name: 'HEALTH', gem: 'Emerald', color: '#10b981', glow: 'rgba(16, 185, 129, 0.5)', light: '#6ee7b7', dark: '#064e3b' },
+      authority: { name: 'AUTHORITY', gem: 'Ruby', color: '#ef4444', glow: 'rgba(239, 68, 68, 0.5)', light: '#fca5a5', dark: '#7f1d1d' },
+      knowledge: { name: 'KNOWLEDGE', gem: 'Sapphire', color: '#3b82f6', glow: 'rgba(59, 130, 246, 0.5)', light: '#93c5fd', dark: '#1e3a8a' }
     };
 
     const SHAPE_META = {
@@ -636,28 +208,16 @@
     };
 
     function buildDefaultGraph() {
-      const nodes = [];
-      const edges = [];
-
-      // Tier 0: Amethyst Core (no text label on it)
-      nodes.push({
-        id: 'core',
-        tier: 0,
-        pillar: 'core',
-        label: '',
+      const nodes = [{
+        id: 'core', tier: 0, pillar: 'core', label: '',
         notes: 'The central Amethyst Pentagon & Pentagram — anchor of equilibrium across Health, Authority, and Knowledge.',
-        x: 0,
-        y: 0,
-        completed: true,
-        fixed: true
-      });
+        x: 0, y: 0, completed: true, fixed: true
+      }];
+      const edges = [];
 
       const pillarConfigs = [
         {
-          id: 'health',
-          pillar: 'health',
-          label: 'HEALTH',
-          angleDeg: -90,
+          id: 'health', pillar: 'health', label: 'HEALTH', angleDeg: -90,
           desc: 'Emerald Pillar — Vitality, resilience, and inner alignment.',
           subs: [
             { id: 'health_spiritual', label: 'Spiritual', role: 'Internal', offsetDeg: -26, desc: 'Inner stillness, meaning, and spiritual clarity.' },
@@ -666,10 +226,7 @@
           ]
         },
         {
-          id: 'authority',
-          pillar: 'authority',
-          label: 'AUTHORITY',
-          angleDeg: 30,
+          id: 'authority', pillar: 'authority', label: 'AUTHORITY', angleDeg: 30,
           desc: 'Ruby Pillar — Sovereignty, resources, and worldly influence.',
           subs: [
             { id: 'auth_persona', label: 'Persona', role: 'Internal', offsetDeg: -26, desc: 'Character, presence, discipline, and self-command.' },
@@ -678,10 +235,7 @@
           ]
         },
         {
-          id: 'knowledge',
-          pillar: 'knowledge',
-          label: 'KNOWLEDGE',
-          angleDeg: 150,
+          id: 'knowledge', pillar: 'knowledge', label: 'KNOWLEDGE', angleDeg: 150,
           desc: 'Sapphire Pillar — Understanding of self, systems, and the physical cosmos.',
           subs: [
             { id: 'know_humanities', label: 'Humanities', role: 'Internal', offsetDeg: -26, desc: 'Philosophy, history, language, and human nature.' },
@@ -691,101 +245,43 @@
         }
       ];
 
-      const R1 = 230;
-      const R2 = 430;
-
       pillarConfigs.forEach(p => {
         const rad1 = (p.angleDeg * Math.PI) / 180;
-        const px = Math.cos(rad1) * R1;
-        const py = Math.sin(rad1) * R1;
-
-        nodes.push({
-          id: p.id,
-          tier: 1,
-          pillar: p.pillar,
-          label: p.label,
-          notes: p.desc,
-          x: px,
-          y: py,
-          completed: true,
-          fixed: true
-        });
-
+        nodes.push({ id: p.id, tier: 1, pillar: p.pillar, label: p.label, notes: p.desc, x: Math.cos(rad1) * 230, y: Math.sin(rad1) * 230, completed: true, fixed: true });
         edges.push({ id: `core->${p.id}`, from: 'core', to: p.id });
 
         p.subs.forEach(sub => {
           const rad2 = ((p.angleDeg + sub.offsetDeg) * Math.PI) / 180;
-          const sx = Math.cos(rad2) * R2;
-          const sy = Math.sin(rad2) * R2;
-
-          nodes.push({
-            id: sub.id,
-            tier: 2,
-            pillar: p.pillar,
-            role: sub.role,
-            label: sub.label,
-            notes: sub.desc,
-            x: sx,
-            y: sy,
-            completed: true,
-            fixed: true
-          });
-
+          nodes.push({ id: sub.id, tier: 2, pillar: p.pillar, role: sub.role, label: sub.label, notes: sub.desc, x: Math.cos(rad2) * 430, y: Math.sin(rad2) * 430, completed: true, fixed: true });
           edges.push({ id: `${p.id}->${sub.id}`, from: p.id, to: sub.id });
         });
       });
 
-      return { schemaVersion: 3, nodes, edges };
+      return { schemaVersion: 4, nodes, edges };
     }
 
-    // Non-destructive migration & recovery across any previous version keys in localStorage
     function migrateGraphData(data) {
-      if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
-        return buildDefaultGraph();
-      }
-
-      const legacyShapeMap = {
-        circle: 'skill',
-        square: 'goal',
-        triangle: 'title',
-        diamond: 'habit'
-      };
+      if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return buildDefaultGraph();
+      const shapeMap = { circle: 'skill', square: 'goal', triangle: 'path', diamond: 'trial' };
 
       const nodes = data.nodes.map(n => {
         const copy = { ...n };
-        if (copy.tier === 0) {
-          copy.label = '';
-          copy.pillar = 'core';
-        }
-        if (copy.tier === 3 && copy.shape && legacyShapeMap[copy.shape]) {
-          // Keep user nodes intact; map old shape names cleanly if needed while preserving user labels/notes
-          if (copy.shape === 'circle') copy.shape = 'skill';
-          else if (copy.shape === 'square') copy.shape = 'goal';
-          else if (copy.shape === 'triangle') copy.shape = 'path';
-          else if (copy.shape === 'diamond') copy.shape = 'trial';
-        }
+        if (copy.tier === 0) { copy.label = ''; copy.pillar = 'core'; }
+        if (copy.tier === 3 && copy.shape && shapeMap[copy.shape]) copy.shape = shapeMap[copy.shape];
         return copy;
       });
 
-      return {
-        schemaVersion: 3,
-        nodes,
-        edges: data.edges.map(e => ({ ...e }))
-      };
+      return { schemaVersion: 4, nodes, edges: data.edges.map(e => ({ ...e })) };
     }
 
     function loadState() {
       try {
-        // 1. Check canonical storage key first
         const canonicalRaw = localStorage.getItem(CANONICAL_STORAGE_KEY);
         if (canonicalRaw) {
           const parsed = JSON.parse(canonicalRaw);
-          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            return migrateGraphData(parsed);
-          }
+          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return migrateGraphData(parsed);
         }
 
-        // 2. Check known legacy keys from earlier versions
         for (const key of LEGACY_KEYS) {
           const raw = localStorage.getItem(key);
           if (raw) {
@@ -798,62 +294,42 @@
           }
         }
 
-        // 3. Scan any other localStorage key on this origin containing nodes & edges (e.g., from v1 prototype)
-        let bestCandidate = null;
+        let best = null;
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
           if (!k) continue;
           try {
             const val = JSON.parse(localStorage.getItem(k));
-            if (val && Array.isArray(val.nodes) && Array.isArray(val.edges)) {
-              const hasCore = val.nodes.some(n => n.id === 'core' || n.tier === 0);
-              if (hasCore) {
-                if (!bestCandidate || val.nodes.length > bestCandidate.nodes.length) {
-                  bestCandidate = val;
-                }
-              }
+            if (val && Array.isArray(val.nodes) && Array.isArray(val.edges) && val.nodes.some(n => n.id === 'core' || n.tier === 0)) {
+              if (!best || val.nodes.length > best.nodes.length) best = val;
             }
           } catch (_) {}
         }
 
-        if (bestCandidate) {
-          const migrated = migrateGraphData(bestCandidate);
+        if (best) {
+          const migrated = migrateGraphData(best);
           localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(migrated));
           return migrated;
         }
       } catch (e) {
-        console.warn('Storage load/migration fallback:', e);
+        console.warn('Storage load fallback:', e);
       }
-
       const fresh = buildDefaultGraph();
       saveStateObj(fresh);
       return fresh;
     }
 
     function saveStateObj(obj) {
-      try {
-        localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(obj));
-      } catch (e) {
-        console.warn('Failed to save state:', e);
-      }
+      try { localStorage.setItem(CANONICAL_STORAGE_KEY, JSON.stringify(obj)); } catch (e) {}
     }
-
-    function saveState() {
-      saveStateObj(state);
-    }
+    function saveState() { saveStateObj(state); }
 
     let state = loadState();
     let camera = { x: 0, y: 0, zoom: 0.92 };
-    let selectedNodeId = null;
-    let hoveredNodeId = null;
-    let draggingNode = null;
-    let isPanning = false;
-    let panStart = { x: 0, y: 0 };
-    let connectSourceId = null;
-    let pendingSubNodeId = null;
-    let selectedArchetype = 'path';
-    let searchQuery = '';
-    let animTime = 0;
+    let selectedNodeId = null, hoveredNodeId = null, draggingNode = null;
+    let isPanning = false, panStart = { x: 0, y: 0 };
+    let connectSourceId = null, pendingSubNodeId = null, selectedArchetype = 'path';
+    let searchQuery = '', animTime = 0;
 
     const canvas = document.getElementById('constellation');
     const ctx = canvas.getContext('2d');
@@ -868,58 +344,36 @@
     resizeCanvas();
 
     function screenToWorld(sx, sy) {
-      return {
-        x: (sx - window.innerWidth / 2) / camera.zoom + camera.x,
-        y: (sy - window.innerHeight / 2) / camera.zoom + camera.y
-      };
+      return { x: (sx - window.innerWidth / 2) / camera.zoom + camera.x, y: (sy - window.innerHeight / 2) / camera.zoom + camera.y };
     }
-
     function worldToScreen(wx, wy) {
-      return {
-        x: (wx - camera.x) * camera.zoom + window.innerWidth / 2,
-        y: (wy - camera.y) * camera.zoom + window.innerHeight / 2
-      };
+      return { x: (wx - camera.x) * camera.zoom + window.innerWidth / 2, y: (wy - camera.y) * camera.zoom + window.innerHeight / 2 };
     }
 
     function getNodeRadius(node) {
-      if (node.tier === 0) return 48;
-      if (node.tier === 1) return 32;
-      if (node.tier === 2) return 18;
-      if (node.tier === 3) return 20;
-      if (node.tier === 4) return 14;
-      if (node.tier === 5) return 22;
-      return 16;
+      return [48, 32, 18, 20, 14, 22][node.tier] || 16;
     }
 
     function isNodeActiveOrLit(node) {
       if (node.tier <= 2) return true;
       if (node.tier === 5) {
-        const incoming = state.edges.filter(e => e.to === node.id);
-        return incoming.length > 0 && incoming.every(e => {
-          const src = state.nodes.find(n => n.id === e.from);
-          return src && src.completed;
-        });
+        const inc = state.edges.filter(e => e.to === node.id);
+        return inc.length > 0 && inc.every(e => { const s = state.nodes.find(n => n.id === e.from); return s && s.completed; });
       }
       return !!node.completed;
     }
 
-    // Background stars
     const stars = Array.from({ length: 160 }, () => ({
-      x: (Math.random() - 0.5) * 3200,
-      y: (Math.random() - 0.5) * 3200,
-      r: Math.random() * 1.4 + 0.3,
-      alpha: Math.random() * 0.5 + 0.15
+      x: (Math.random() - 0.5) * 3200, y: (Math.random() - 0.5) * 3200,
+      r: Math.random() * 1.4 + 0.3, alpha: Math.random() * 0.5 + 0.15
     }));
 
     function drawBackground() {
       ctx.fillStyle = '#07080d';
       ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
-      const centerScreen = worldToScreen(0, 0);
-      const grad = ctx.createRadialGradient(
-        centerScreen.x, centerScreen.y, 10 * camera.zoom,
-        centerScreen.x, centerScreen.y, 750 * camera.zoom
-      );
+      const cs = worldToScreen(0, 0);
+      const grad = ctx.createRadialGradient(cs.x, cs.y, 10 * camera.zoom, cs.x, cs.y, 750 * camera.zoom);
       grad.addColorStop(0, 'rgba(126, 34, 206, 0.14)');
       grad.addColorStop(0.45, 'rgba(30, 41, 59, 0.08)');
       grad.addColorStop(1, 'rgba(7, 8, 13, 0)');
@@ -931,10 +385,10 @@
       ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-camera.x, -camera.y);
 
-      [230, 430, 620].forEach((r, idx) => {
+      [230, 430, 620].forEach((r, i) => {
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.strokeStyle = idx === 0 ? 'rgba(229, 190, 83, 0.12)' : 'rgba(255, 255, 255, 0.04)';
+        ctx.strokeStyle = i === 0 ? 'rgba(229, 190, 83, 0.12)' : 'rgba(255, 255, 255, 0.04)';
         ctx.lineWidth = 1 / camera.zoom;
         ctx.stroke();
       });
@@ -945,11 +399,9 @@
         ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
         ctx.fill();
       });
-
       ctx.restore();
     }
 
-    // Core: Amethyst Pentagon with internal carved pentagram (no text)
     function drawAmethystCore(x, y, r, isSelected) {
       ctx.save();
       ctx.translate(x, y);
@@ -967,11 +419,10 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      const pts = [];
-      for (let i = 0; i < 5; i++) {
-        const angle = (-90 + i * 72) * (Math.PI / 180);
-        pts.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
-      }
+      const pts = Array.from({ length: 5 }, (_, i) => {
+        const a = (-90 + i * 72) * (Math.PI / 180);
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+      });
 
       const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 0, r);
       grad.addColorStop(0, '#c084fc');
@@ -992,11 +443,10 @@
       ctx.restore();
 
       const innerR = r * 0.82;
-      const pPts = [];
-      for (let i = 0; i < 5; i++) {
-        const angle = (-90 + i * 72) * (Math.PI / 180);
-        pPts.push({ x: Math.cos(angle) * innerR, y: Math.sin(angle) * innerR });
-      }
+      const pPts = Array.from({ length: 5 }, (_, i) => {
+        const a = (-90 + i * 72) * (Math.PI / 180);
+        return { x: Math.cos(a) * innerR, y: Math.sin(a) * innerR };
+      });
 
       ctx.strokeStyle = 'rgba(233, 213, 255, 0.25)';
       ctx.lineWidth = 1;
@@ -1007,15 +457,13 @@
         ctx.stroke();
       }
 
-      const starOrder = [0, 2, 4, 1, 3];
       ctx.save();
       ctx.shadowColor = '#f3e8ff';
       ctx.shadowBlur = 8;
       ctx.beginPath();
-      starOrder.forEach((idx, step) => {
+      [0, 2, 4, 1, 3].forEach((idx, step) => {
         const pt = pPts[idx];
-        if (step === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
+        step === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
       });
       ctx.closePath();
       ctx.strokeStyle = '#f3e8ff';
@@ -1027,19 +475,16 @@
       ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-
       ctx.restore();
     }
 
-    // All Tier 1 Gemstones (Health, Knowledge, Authority) use the rectangular octagonal step-cut
-    // of the Emerald gem in their respective pillar colors
+    // Unified Emerald-Cut Rectangular Octagon for Health, Knowledge, and Authority
     function drawTier1Gemstone(node, isSelected) {
       const p = PILLARS[node.pillar] || PILLARS.health;
       const r = getNodeRadius(node);
       ctx.save();
       ctx.translate(node.x, node.y);
 
-      // Outer circular gold ring
       ctx.beginPath();
       ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
       ctx.strokeStyle = isSelected ? '#fde047' : 'rgba(229, 190, 83, 0.35)';
@@ -1054,67 +499,37 @@
       grad.addColorStop(0.55, p.color);
       grad.addColorStop(1, p.dark);
 
-      // Rectangular Octagonal Step-Cut (identical silhouette to the green Health gem)
-      const w = r * 0.78;
-      const h = r * 1.02;
-      const c = r * 0.26;
+      const w = r * 0.78, h = r * 1.02, c = r * 0.26;
+      const traceOct = (ow, oh, oc) => {
+        ctx.beginPath();
+        ctx.moveTo(-ow + oc, -oh); ctx.lineTo(ow - oc, -oh);
+        ctx.lineTo(ow, -oh + oc); ctx.lineTo(ow, oh - oc);
+        ctx.lineTo(ow - oc, oh); ctx.lineTo(-ow + oc, oh);
+        ctx.lineTo(-ow, oh - oc); ctx.lineTo(-ow, -oh + oc);
+        ctx.closePath();
+      };
 
-      ctx.beginPath();
-      ctx.moveTo(-w + c, -h);
-      ctx.lineTo(w - c, -h);
-      ctx.lineTo(w, -h + c);
-      ctx.lineTo(w, h - c);
-      ctx.lineTo(w - c, h);
-      ctx.lineTo(-w + c, h);
-      ctx.lineTo(-w, h - c);
-      ctx.lineTo(-w, -h + c);
-      ctx.closePath();
+      traceOct(w, h, c);
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = '#e5be53';
       ctx.stroke();
 
-      // Inner step-cut table facet
       ctx.shadowBlur = 0;
-      const iw = w * 0.56;
-      const ih = h * 0.58;
-      const ic = c * 0.55;
-      ctx.beginPath();
-      ctx.moveTo(-iw + ic, -ih);
-      ctx.lineTo(iw - ic, -ih);
-      ctx.lineTo(iw, -ih + ic);
-      ctx.lineTo(iw, ih - ic);
-      ctx.lineTo(iw - ic, ih);
-      ctx.lineTo(-iw + ic, ih);
-      ctx.lineTo(-iw, ih - ic);
-      ctx.lineTo(-iw, -ih + ic);
-      ctx.closePath();
+      const iw = w * 0.56, ih = h * 0.58, ic = c * 0.55;
+      traceOct(iw, ih, ic);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Corner facet ribs
-      [
-        [-w + c, -h, -iw + ic, -ih],
-        [w - c, -h, iw - ic, -ih],
-        [w, h - c, iw, ih - ic],
-        [-w, h - c, -iw, ih - ic]
-      ].forEach(([x1, y1, x2, y2]) => {
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
+      [[-w + c, -h, -iw + ic, -ih], [w - c, -h, iw - ic, -ih], [w, h - c, iw, ih - ic], [-w, h - c, -iw, ih - ic]].forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       });
 
       ctx.restore();
     }
 
-    // Tier 3 Shape Archetypes:
-    // 1. path  -> Four-pointed star / astroid
-    // 2. goal  -> Circle with smaller circle inside
-    // 3. skill -> Plus
-    // 4. trial -> Kite
     function drawArchetypeShape(shape, r) {
       ctx.beginPath();
       if (shape === 'path') {
@@ -1128,26 +543,15 @@
       } else if (shape === 'goal') {
         ctx.arc(0, 0, r, 0, Math.PI * 2);
       } else if (shape === 'skill') {
-        const arm = r * 0.36;
-        const len = r * 1.08;
-        ctx.moveTo(-arm, -len);
-        ctx.lineTo(arm, -len);
-        ctx.lineTo(arm, -arm);
-        ctx.lineTo(len, -arm);
-        ctx.lineTo(len, arm);
-        ctx.lineTo(arm, arm);
-        ctx.lineTo(arm, len);
-        ctx.lineTo(-arm, len);
-        ctx.lineTo(-arm, arm);
-        ctx.lineTo(-len, arm);
-        ctx.lineTo(-len, -arm);
-        ctx.lineTo(-arm, -arm);
+        const arm = r * 0.36, len = r * 1.08;
+        ctx.moveTo(-arm, -len); ctx.lineTo(arm, -len); ctx.lineTo(arm, -arm);
+        ctx.lineTo(len, -arm); ctx.lineTo(len, arm); ctx.lineTo(arm, arm);
+        ctx.lineTo(arm, len); ctx.lineTo(-arm, len); ctx.lineTo(-arm, arm);
+        ctx.lineTo(-len, arm); ctx.lineTo(-len, -arm); ctx.lineTo(-arm, -arm);
         ctx.closePath();
       } else if (shape === 'trial') {
-        ctx.moveTo(0, -r * 1.15);
-        ctx.lineTo(r * 0.85, -r * 0.22);
-        ctx.lineTo(0, r * 1.25);
-        ctx.lineTo(-r * 0.85, -r * 0.22);
+        ctx.moveTo(0, -r * 1.15); ctx.lineTo(r * 0.85, -r * 0.22);
+        ctx.lineTo(0, r * 1.25); ctx.lineTo(-r * 0.85, -r * 0.22);
         ctx.closePath();
       } else {
         ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -1184,10 +588,8 @@
           ctx.restore();
 
           const t = (animTime * 0.35 + (fromNode.x + toNode.y) * 0.001) % 1;
-          const sx = fromNode.x + (toNode.x - fromNode.x) * t;
-          const sy = fromNode.y + (toNode.y - fromNode.y) * t;
           ctx.beginPath();
-          ctx.arc(sx, sy, isMajor ? 3 : 2.2, 0, Math.PI * 2);
+          ctx.arc(fromNode.x + (toNode.x - fromNode.x) * t, fromNode.y + (toNode.y - fromNode.y) * t, isMajor ? 3 : 2.2, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
         } else {
@@ -1199,23 +601,18 @@
         }
 
         if (toNode.tier >= 3) {
-          const midX = (fromNode.x + toNode.x) / 2;
-          const midY = (fromNode.y + toNode.y) / 2;
-          const angle = Math.atan2(toNode.y - fromNode.y, toNode.x - fromNode.x);
+          const midX = (fromNode.x + toNode.x) / 2, midY = (fromNode.y + toNode.y) / 2;
           ctx.save();
           ctx.translate(midX, midY);
-          ctx.rotate(angle);
+          ctx.rotate(Math.atan2(toNode.y - fromNode.y, toNode.x - fromNode.x));
           ctx.beginPath();
-          ctx.moveTo(5, 0);
-          ctx.lineTo(-4, -3.5);
-          ctx.lineTo(-4, 3.5);
+          ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5);
           ctx.closePath();
           ctx.fillStyle = lit ? '#e5be53' : 'rgba(148, 163, 184, 0.45)';
           ctx.fill();
           ctx.restore();
         }
       });
-
       ctx.restore();
     }
 
@@ -1230,12 +627,11 @@
       state.nodes.forEach(node => {
         const isSelected = node.id === selectedNodeId;
         const isHovered = node.id === hoveredNodeId;
-        const matchesSearch = q && node.label && node.label.toLowerCase().includes(q);
         const pillar = PILLARS[node.pillar] || PILLARS.core;
         const r = getNodeRadius(node);
         const lit = isNodeActiveOrLit(node);
 
-        if (matchesSearch) {
+        if (q && node.label && node.label.toLowerCase().includes(q)) {
           ctx.save();
           ctx.beginPath();
           ctx.arc(node.x, node.y, r + 16, 0, Math.PI * 2);
@@ -1255,113 +651,73 @@
           ctx.translate(node.x, node.y);
           ctx.shadowColor = pillar.glow;
           ctx.shadowBlur = isSelected || isHovered ? 18 : 10;
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#0f121d';
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f121d'; ctx.fill();
           ctx.lineWidth = isSelected ? 3 : 2;
           ctx.strokeStyle = isSelected ? '#fde047' : pillar.color;
           ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
-          ctx.fillStyle = pillar.color;
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = pillar.color; ctx.fill();
           ctx.restore();
         } else if (node.tier === 3) {
           ctx.save();
           ctx.translate(node.x, node.y);
-          if (lit) {
-            ctx.shadowColor = pillar.glow;
-            ctx.shadowBlur = 16;
-          }
+          if (lit) { ctx.shadowColor = pillar.glow; ctx.shadowBlur = 16; }
           drawArchetypeShape(node.shape, r);
-          ctx.fillStyle = lit ? pillar.dark : '#0f131f';
-          ctx.fill();
+          ctx.fillStyle = lit ? pillar.dark : '#0f131f'; ctx.fill();
           ctx.lineWidth = isSelected ? 3 : 2.2;
           ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#e5be53' : 'rgba(229, 190, 83, 0.45)';
           ctx.stroke();
 
           ctx.shadowBlur = 0;
           if (node.shape === 'goal') {
-            ctx.beginPath();
-            ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
-            ctx.fillStyle = lit ? pillar.color : 'rgba(255,255,255,0.12)';
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+            ctx.fillStyle = lit ? pillar.color : 'rgba(255,255,255,0.12)'; ctx.fill();
             ctx.lineWidth = 1.6;
-            ctx.strokeStyle = lit ? '#fde68a' : 'rgba(229, 190, 83, 0.5)';
-            ctx.stroke();
+            ctx.strokeStyle = lit ? '#fde68a' : 'rgba(229, 190, 83, 0.5)'; ctx.stroke();
           } else {
-            ctx.beginPath();
-            ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-            ctx.fillStyle = lit ? pillar.light : 'rgba(255,255,255,0.3)';
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = lit ? pillar.light : 'rgba(255,255,255,0.3)'; ctx.fill();
           }
           ctx.restore();
         } else if (node.tier === 4) {
           ctx.save();
           ctx.translate(node.x, node.y);
-          if (lit) {
-            ctx.shadowColor = 'rgba(229, 190, 83, 0.65)';
-            ctx.shadowBlur = 14;
-          }
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#0d101b';
-          ctx.fill();
+          if (lit) { ctx.shadowColor = 'rgba(229, 190, 83, 0.65)'; ctx.shadowBlur = 14; }
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#0d101b'; ctx.fill();
           ctx.lineWidth = isSelected ? 2.8 : 2;
           ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#e5be53' : 'rgba(148, 163, 184, 0.45)';
           ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-          ctx.fillStyle = lit ? pillar.color : 'rgba(148, 163, 184, 0.35)';
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+          ctx.fillStyle = lit ? pillar.color : 'rgba(148, 163, 184, 0.35)'; ctx.fill();
           ctx.restore();
         } else if (node.tier === 5) {
           ctx.save();
           ctx.translate(node.x, node.y);
-          if (lit) {
-            ctx.shadowColor = pillar.glow;
-            ctx.shadowBlur = 22;
-          }
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = (-90 + i * 60) * (Math.PI / 180);
-            const vx = Math.cos(a) * r;
-            const vy = Math.sin(a) * r;
-            if (i === 0) ctx.moveTo(vx, vy);
-            else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath();
-          ctx.fillStyle = lit ? pillar.color : '#111522';
-          ctx.fill();
+          if (lit) { ctx.shadowColor = pillar.glow; ctx.shadowBlur = 22; }
+          const drawHex = (rad) => {
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+              const a = (-90 + i * 60) * (Math.PI / 180);
+              i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            }
+            ctx.closePath();
+          };
+          drawHex(r);
+          ctx.fillStyle = lit ? pillar.color : '#111522'; ctx.fill();
           ctx.lineWidth = isSelected ? 3 : 2;
           ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#fde68a' : 'rgba(229, 190, 83, 0.45)';
           ctx.stroke();
-
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = (-90 + i * 60) * (Math.PI / 180);
-            const vx = Math.cos(a) * (r * 0.52);
-            const vy = Math.sin(a) * (r * 0.52);
-            if (i === 0) ctx.moveTo(vx, vy);
-            else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath();
+          drawHex(r * 0.52);
           ctx.strokeStyle = lit ? '#ffffff' : 'rgba(255,255,255,0.2)';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
+          ctx.lineWidth = 1.2; ctx.stroke();
           ctx.restore();
         }
 
         if (node.tier !== 0 && node.label) {
           ctx.save();
-          ctx.font = node.tier <= 1
-            ? '700 13px "Cinzel", serif'
-            : node.tier === 2
-              ? '600 12px "Inter", sans-serif'
-              : '600 11.5px "Inter", sans-serif';
+          ctx.font = node.tier <= 1 ? '700 13px "Cinzel", serif' : '600 11.5px "Inter", sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = node.tier === 1 ? '#f8fafc' : lit ? '#f3efe6' : '#94a3b8';
           ctx.shadowColor = 'rgba(0,0,0,0.9)';
@@ -1376,7 +732,6 @@
           ctx.restore();
         }
       });
-
       ctx.restore();
     }
 
@@ -1392,11 +747,8 @@
     function findNodeAt(sx, sy) {
       const w = screenToWorld(sx, sy);
       for (let i = state.nodes.length - 1; i >= 0; i--) {
-        const n = state.nodes[i];
-        const r = getNodeRadius(n) + 6;
-        const dx = w.x - n.x;
-        const dy = w.y - n.y;
-        if (dx * dx + dy * dy <= r * r) return n;
+        const n = state.nodes[i], r = getNodeRadius(n) + 6;
+        if ((w.x - n.x) ** 2 + (w.y - n.y) ** 2 <= r * r) return n;
       }
       return null;
     }
@@ -1407,13 +759,8 @@
 
       if (connectSourceId) {
         if (hit && hit.id !== connectSourceId && hit.tier >= 3) {
-          const exists = state.edges.some(ed => ed.from === connectSourceId && ed.to === hit.id);
-          if (!exists) {
-            state.edges.push({
-              id: `${connectSourceId}->${hit.id}`,
-              from: connectSourceId,
-              to: hit.id
-            });
+          if (!state.edges.some(ed => ed.from === connectSourceId && ed.to === hit.id)) {
+            state.edges.push({ id: `${connectSourceId}->${hit.id}`, from: connectSourceId, to: hit.id });
             saveState();
           }
         }
@@ -1424,12 +771,8 @@
 
       if (hit) {
         selectNode(hit.id);
-        if (!hit.fixed) {
-          draggingNode = hit;
-        } else {
-          isPanning = true;
-          panStart = { x: e.clientX, y: e.clientY };
-        }
+        if (!hit.fixed) draggingNode = hit;
+        else { isPanning = true; panStart = { x: e.clientX, y: e.clientY }; }
       } else {
         isPanning = true;
         panStart = { x: e.clientX, y: e.clientY };
@@ -1439,48 +782,36 @@
     canvas.addEventListener('mousemove', e => {
       if (draggingNode) {
         const w = screenToWorld(e.clientX, e.clientY);
-        draggingNode.x = w.x;
-        draggingNode.y = w.y;
+        draggingNode.x = w.x; draggingNode.y = w.y;
         return;
       }
-
       if (isPanning) {
-        const dx = (e.clientX - panStart.x) / camera.zoom;
-        const dy = (e.clientY - panStart.y) / camera.zoom;
-        camera.x -= dx;
-        camera.y -= dy;
+        camera.x -= (e.clientX - panStart.x) / camera.zoom;
+        camera.y -= (e.clientY - panStart.y) / camera.zoom;
         panStart = { x: e.clientX, y: e.clientY };
         return;
       }
-
       const hit = findNodeAt(e.clientX, e.clientY);
       hoveredNodeId = hit ? hit.id : null;
       canvas.style.cursor = hit ? 'pointer' : 'grab';
     });
 
     window.addEventListener('mouseup', () => {
-      if (draggingNode) {
-        saveState();
-        draggingNode = null;
-      }
+      if (draggingNode) { saveState(); draggingNode = null; }
       isPanning = false;
     });
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
       const before = screenToWorld(e.clientX, e.clientY);
-      camera.zoom = Math.min(2.6, Math.max(0.28, camera.zoom * zoomFactor));
+      camera.zoom = Math.min(2.6, Math.max(0.28, camera.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
       const after = screenToWorld(e.clientX, e.clientY);
       camera.x += before.x - after.x;
       camera.y += before.y - after.y;
     }, { passive: false });
 
     window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        cancelConnectMode();
-        closeShapeModal();
-      }
+      if (e.key === 'Escape') { cancelConnectMode(); closeShapeModal(); }
     });
 
     function cancelConnectMode() {
@@ -1491,10 +822,7 @@
     const inspector = document.getElementById('inspector');
     const inspectorBody = document.getElementById('inspectorBody');
 
-    function selectNode(id) {
-      selectedNodeId = id;
-      openInspector(id);
-    }
+    function selectNode(id) { selectedNodeId = id; openInspector(id); }
 
     function openInspector(id) {
       const node = state.nodes.find(n => n.id === id);
@@ -1502,19 +830,16 @@
       const pillar = PILLARS[node.pillar] || PILLARS.core;
 
       document.getElementById('inspTierDot').style.background = pillar.color;
-
       const tierNames = {
         0: 'CORE • AMETHYST PENTAGRAM',
         1: `TIER 1 • ${pillar.gem.toUpperCase()} PILLAR`,
-        2: `TIER 2 • ${node.role ? node.role.toUpperCase() : 'SUB-NODE'}`,
+        2: `TIER 2 • ${(node.role || 'SUB-NODE').toUpperCase()}`,
         3: `TIER 3 • ${(SHAPE_META[node.shape]?.label || 'SHAPE').toUpperCase()}`,
         4: 'TIER 4 • TRIAL NODE',
         5: `APEX • ${pillar.gem.toUpperCase()} FRAGMENT`
       };
-
       document.getElementById('inspTierText').textContent = tierNames[node.tier] || 'NODE';
       document.getElementById('inspTitle').textContent = node.tier === 0 ? 'Amethyst Core' : node.label;
-
       inspectorBody.innerHTML = '';
 
       if (node.tier === 0) {
@@ -1538,17 +863,10 @@
               <span style="font-size:11px; color:var(--text-muted);">Gemstone Fragments Ignited</span>
               <strong style="font-size:18px; color:#c084fc;">${litFragments}</strong>
             </div>
-          </div>
-        `;
+          </div>`;
       } else if (node.tier === 1) {
         const subs = state.nodes.filter(n => n.tier === 2 && n.pillar === node.pillar);
-        inspectorBody.innerHTML = `
-          <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">${node.notes}</p>
-          <div>
-            <label class="field-label">Tri-Sub-Nodes (Internal / Link / External)</label>
-            <div style="display:flex; flex-direction:column; gap:8px;" id="subNodeList"></div>
-          </div>
-        `;
+        inspectorBody.innerHTML = `<p style="font-size:13px; color:var(--text-muted); line-height:1.5;">${node.notes}</p><div><label class="field-label">Tri-Sub-Nodes (Internal / Link / External)</label><div style="display:flex; flex-direction:column; gap:8px;" id="subNodeList"></div></div>`;
         const list = document.getElementById('subNodeList');
         subs.forEach(s => {
           const item = document.createElement('div');
@@ -1558,22 +876,11 @@
           list.appendChild(item);
         });
       } else if (node.tier === 2) {
-        const children = state.edges
-          .filter(e => e.from === node.id)
-          .map(e => state.nodes.find(n => n.id === e.to))
-          .filter(Boolean);
-
+        const children = state.edges.filter(e => e.from === node.id).map(e => state.nodes.find(n => n.id === e.to)).filter(Boolean);
         inspectorBody.innerHTML = `
           <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">${node.notes}</p>
-          <button class="btn btn-primary" id="manifestShapeBtn" style="width:100%; justify-content:center; padding:10px;">
-            + Manifest New Shape (Path / Goal / Skill / Trial)
-          </button>
-          <div>
-            <label class="field-label">Active Shapes (${children.length})</label>
-            <div style="display:flex; flex-direction:column; gap:8px;" id="activeShapesList"></div>
-          </div>
-        `;
-
+          <button class="btn btn-primary" id="manifestShapeBtn" style="width:100%; justify-content:center; padding:10px;">+ Manifest New Shape (Path / Goal / Skill / Trial)</button>
+          <div><label class="field-label">Active Shapes (${children.length})</label><div style="display:flex; flex-direction:column; gap:8px;" id="activeShapesList"></div></div>`;
         document.getElementById('manifestShapeBtn').onclick = () => openShapeModal(node);
 
         const list = document.getElementById('activeShapesList');
@@ -1595,111 +902,44 @@
         const outgoing = state.edges.filter(e => e.from === node.id);
 
         inspectorBody.innerHTML = `
-          <div>
-            <span class="status-pill ${lit ? 'status-conquered' : 'status-active'}">
-              ${lit ? '✦ Conquered / Lit' : '○ Unconquered / Dormant'}
-            </span>
-          </div>
-
-          <div>
-            <label class="field-label">Title</label>
-            <input type="text" id="editLabelInput" class="text-input" value="${escapeHtml(node.label)}" />
-          </div>
-
-          ${node.tier === 3 ? `
-          <div>
-            <label class="field-label">Shape Archetype</label>
-            <select id="editShapeSelect" class="select-input">
-              <option value="path" ${node.shape === 'path' ? 'selected' : ''}>✦ Path (Four-Pointed Star)</option>
-              <option value="goal" ${node.shape === 'goal' ? 'selected' : ''}>◎ Goal (Concentric Circles)</option>
-              <option value="skill" ${node.shape === 'skill' ? 'selected' : ''}>✚ Skill (Plus)</option>
-              <option value="trial" ${node.shape === 'trial' ? 'selected' : ''}>◈ Trial (Kite)</option>
-            </select>
-          </div>
-          ` : ''}
-
-          <div>
-            <label class="field-label">Notes & Criteria</label>
-            <textarea id="editNotesInput" class="textarea-input">${escapeHtml(node.notes || '')}</textarea>
-          </div>
-
-          ${node.tier === 3 || node.tier === 4 ? `
-          <button class="btn ${node.completed ? '' : 'btn-primary'}" id="toggleCompleteBtn" style="width:100%; justify-content:center;">
-            ${node.completed ? '↺ Mark as Unconquered' : '✓ Mark as Conquered'}
-          </button>
-          ` : ''}
-
+          <div><span class="status-pill ${lit ? 'status-conquered' : 'status-active'}">${lit ? '✦ Conquered / Lit' : '○ Unconquered / Dormant'}</span></div>
+          <div><label class="field-label">Title</label><input type="text" id="editLabelInput" class="text-input" value="${escapeHtml(node.label)}" /></div>
+          ${node.tier === 3 ? `<div><label class="field-label">Shape Archetype</label><select id="editShapeSelect" class="select-input">
+            <option value="path" ${node.shape === 'path' ? 'selected' : ''}>✦ Path (Four-Pointed Star)</option>
+            <option value="goal" ${node.shape === 'goal' ? 'selected' : ''}>◎ Goal (Concentric Circles)</option>
+            <option value="skill" ${node.shape === 'skill' ? 'selected' : ''}>✚ Skill (Plus)</option>
+            <option value="trial" ${node.shape === 'trial' ? 'selected' : ''}>◈ Trial (Kite)</option>
+          </select></div>` : ''}
+          <div><label class="field-label">Notes & Criteria</label><textarea id="editNotesInput" class="textarea-input">${escapeHtml(node.notes || '')}</textarea></div>
+          ${node.tier === 3 || node.tier === 4 ? `<button class="btn ${node.completed ? '' : 'btn-primary'}" id="toggleCompleteBtn" style="width:100%; justify-content:center;">${node.completed ? '↺ Mark as Unconquered' : '✓ Mark as Conquered'}</button>` : ''}
           <div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
             <label class="field-label">Path of Trials Actions</label>
-            <button class="btn" id="branchTrialBtn" style="width:100%; justify-content:center;">
-              + Branch New Trial Step
-            </button>
-            <button class="btn" id="branchFragmentBtn" style="width:100%; justify-content:center;">
-              ⬡ Crown with Gemstone Fragment
-            </button>
-            <button class="btn" id="mergeNodeBtn" style="width:100%; justify-content:center;">
-              ⑂ Connect / Merge into Another Node
-            </button>
+            <button class="btn" id="branchTrialBtn" style="width:100%; justify-content:center;">+ Branch New Trial Step</button>
+            <button class="btn" id="branchFragmentBtn" style="width:100%; justify-content:center;">⬡ Crown with Gemstone Fragment</button>
+            <button class="btn" id="mergeNodeBtn" style="width:100%; justify-content:center;">⑂ Connect / Merge into Another Node</button>
           </div>
+          <div><label class="field-label">Incoming Paths (${incoming.length})</label><div style="display:flex; flex-direction:column; gap:6px;" id="incomingList"></div></div>
+          <div><label class="field-label">Outgoing Paths (${outgoing.length})</label><div style="display:flex; flex-direction:column; gap:6px;" id="outgoingList"></div></div>
+          <button class="btn btn-danger" id="deleteNodeBtn" style="width:100%; justify-content:center; margin-top:6px;">✕ Dissolve Node</button>`;
 
-          <div>
-            <label class="field-label">Incoming Paths (${incoming.length})</label>
-            <div style="display:flex; flex-direction:column; gap:6px;" id="incomingList"></div>
-          </div>
-
-          <div>
-            <label class="field-label">Outgoing Paths (${outgoing.length})</label>
-            <div style="display:flex; flex-direction:column; gap:6px;" id="outgoingList"></div>
-          </div>
-
-          <button class="btn btn-danger" id="deleteNodeBtn" style="width:100%; justify-content:center; margin-top:6px;">
-            ✕ Dissolve Node
-          </button>
-        `;
-
-        document.getElementById('editLabelInput').oninput = e => {
-          node.label = e.target.value;
-          document.getElementById('inspTitle').textContent = node.label;
-          saveState();
-        };
-
+        document.getElementById('editLabelInput').oninput = e => { node.label = e.target.value; document.getElementById('inspTitle').textContent = node.label; saveState(); };
         if (node.tier === 3) {
-          document.getElementById('editShapeSelect').onchange = e => {
-            node.shape = e.target.value;
-            saveState();
-            openInspector(node.id);
-          };
+          document.getElementById('editShapeSelect').onchange = e => { node.shape = e.target.value; saveState(); openInspector(node.id); };
         }
-
-        document.getElementById('editNotesInput').oninput = e => {
-          node.notes = e.target.value;
-          saveState();
-        };
-
+        document.getElementById('editNotesInput').oninput = e => { node.notes = e.target.value; saveState(); };
         const toggleBtn = document.getElementById('toggleCompleteBtn');
-        if (toggleBtn) {
-          toggleBtn.onclick = () => {
-            node.completed = !node.completed;
-            saveState();
-            openInspector(node.id);
-          };
-        }
+        if (toggleBtn) toggleBtn.onclick = () => { node.completed = !node.completed; saveState(); openInspector(node.id); };
 
         document.getElementById('branchTrialBtn').onclick = () => spawnChildNode(node, 4);
         document.getElementById('branchFragmentBtn').onclick = () => spawnChildNode(node, 5);
-
-        document.getElementById('mergeNodeBtn').onclick = () => {
-          connectSourceId = node.id;
-          document.getElementById('connectBanner').classList.add('visible');
-        };
+        document.getElementById('mergeNodeBtn').onclick = () => { connectSourceId = node.id; document.getElementById('connectBanner').classList.add('visible'); };
 
         const incList = document.getElementById('incomingList');
         incoming.forEach(ed => {
           const src = state.nodes.find(n => n.id === ed.from);
           if (!src) return;
           const row = document.createElement('div');
-          row.className = 'list-card';
-          row.style.padding = '6px 10px';
+          row.className = 'list-card'; row.style.padding = '6px 10px';
           row.innerHTML = `<span style="font-size:12px;">← ${escapeHtml(src.label)}</span>`;
           row.onclick = () => selectNode(src.id);
           incList.appendChild(row);
@@ -1710,20 +950,11 @@
           const dst = state.nodes.find(n => n.id === ed.to);
           if (!dst) return;
           const row = document.createElement('div');
-          row.className = 'list-card';
-          row.style.padding = '6px 10px';
+          row.className = 'list-card'; row.style.padding = '6px 10px';
           row.innerHTML = `<span style="font-size:12px;">→ ${escapeHtml(dst.label)}</span>`;
           const sever = document.createElement('button');
-          sever.className = 'btn btn-danger';
-          sever.style.padding = '2px 6px';
-          sever.style.fontSize = '10px';
-          sever.textContent = 'Sever';
-          sever.onclick = ev => {
-            ev.stopPropagation();
-            state.edges = state.edges.filter(x => x.id !== ed.id);
-            saveState();
-            openInspector(node.id);
-          };
+          sever.className = 'btn btn-danger'; sever.style.padding = '2px 6px'; sever.style.fontSize = '10px'; sever.textContent = 'Sever';
+          sever.onclick = ev => { ev.stopPropagation(); state.edges = state.edges.filter(x => x.id !== ed.id); saveState(); openInspector(node.id); };
           row.appendChild(sever);
           row.onclick = () => selectNode(dst.id);
           outList.appendChild(row);
@@ -1732,45 +963,28 @@
         document.getElementById('deleteNodeBtn').onclick = () => {
           state.nodes = state.nodes.filter(n => n.id !== node.id);
           state.edges = state.edges.filter(ed => ed.from !== node.id && ed.to !== node.id);
-          saveState();
-          inspector.classList.remove('open');
-          selectedNodeId = null;
+          saveState(); inspector.classList.remove('open'); selectedNodeId = null;
         };
       }
-
       inspector.classList.add('open');
     }
 
     function spawnChildNode(parentNode, targetTier) {
       const angle = Math.atan2(parentNode.y, parentNode.x) + (Math.random() - 0.5) * 0.55;
-      const dist = 115;
       const id = 'node_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
       const pillar = PILLARS[parentNode.pillar] || PILLARS.core;
-
       const newNode = {
-        id,
-        tier: targetTier,
-        pillar: parentNode.pillar,
+        id, tier: targetTier, pillar: parentNode.pillar,
         label: targetTier === 5 ? `${pillar.gem} Fragment` : 'New Trial Step',
-        notes: '',
-        x: parentNode.x + Math.cos(angle) * dist,
-        y: parentNode.y + Math.sin(angle) * dist,
-        completed: false,
-        fixed: false
+        notes: '', x: parentNode.x + Math.cos(angle) * 115, y: parentNode.y + Math.sin(angle) * 115,
+        completed: false, fixed: false
       };
-
       state.nodes.push(newNode);
-      state.edges.push({
-        id: `${parentNode.id}->${newNode.id}`,
-        from: parentNode.id,
-        to: newNode.id
-      });
-      saveState();
-      selectNode(newNode.id);
+      state.edges.push({ id: `${parentNode.id}->${newNode.id}`, from: parentNode.id, to: newNode.id });
+      saveState(); selectNode(newNode.id);
     }
 
     const shapeModal = document.getElementById('shapeModal');
-
     function openShapeModal(subNode) {
       pendingSubNodeId = subNode.id;
       document.getElementById('shapeModalTitle').textContent = `Manifest Node under ${subNode.label}`;
@@ -1779,11 +993,7 @@
       shapeModal.classList.add('open');
       setTimeout(() => document.getElementById('newShapeName').focus(), 50);
     }
-
-    function closeShapeModal() {
-      shapeModal.classList.remove('open');
-      pendingSubNodeId = null;
-    }
+    function closeShapeModal() { shapeModal.classList.remove('open'); pendingSubNodeId = null; }
 
     document.querySelectorAll('.archetype-option').forEach(opt => {
       opt.addEventListener('click', () => {
@@ -1799,70 +1009,34 @@
     document.getElementById('confirmShapeBtn').onclick = () => {
       const sub = state.nodes.find(n => n.id === pendingSubNodeId);
       if (!sub) return;
-
       const rawName = document.getElementById('newShapeName').value.trim();
       const label = rawName || `${SHAPE_META[selectedArchetype].label} Node`;
       const notes = document.getElementById('newShapeNotes').value.trim();
 
       const existingCount = state.edges.filter(e => e.from === sub.id).length;
-      const baseAngle = Math.atan2(sub.y, sub.x);
-      const spread = ((existingCount % 2 === 0 ? 1 : -1) * Math.ceil(existingCount / 2)) * 0.28;
-      const angle = baseAngle + spread;
-      const dist = 135;
-
+      const angle = Math.atan2(sub.y, sub.x) + ((existingCount % 2 === 0 ? 1 : -1) * Math.ceil(existingCount / 2)) * 0.28;
       const id = 'shape_' + Date.now();
       const newShapeNode = {
-        id,
-        tier: 3,
-        pillar: sub.pillar,
-        shape: selectedArchetype,
-        label,
-        notes,
-        x: sub.x + Math.cos(angle) * dist,
-        y: sub.y + Math.sin(angle) * dist,
-        completed: false,
-        fixed: false
+        id, tier: 3, pillar: sub.pillar, shape: selectedArchetype, label, notes,
+        x: sub.x + Math.cos(angle) * 135, y: sub.y + Math.sin(angle) * 135,
+        completed: false, fixed: false
       };
-
       state.nodes.push(newShapeNode);
-      state.edges.push({
-        id: `${sub.id}->${newShapeNode.id}`,
-        from: sub.id,
-        to: newShapeNode.id
-      });
-
-      saveState();
-      closeShapeModal();
-      selectNode(newShapeNode.id);
+      state.edges.push({ id: `${sub.id}->${newShapeNode.id}`, from: sub.id, to: newShapeNode.id });
+      saveState(); closeShapeModal(); selectNode(newShapeNode.id);
     };
 
-    document.getElementById('closeInspectorBtn').onclick = () => {
-      inspector.classList.remove('open');
-      selectedNodeId = null;
-    };
-
-    document.getElementById('resetViewBtn').onclick = () => {
-      camera = { x: 0, y: 0, zoom: 0.92 };
-    };
-
-    document.getElementById('searchInput').oninput = e => {
-      searchQuery = e.target.value;
-    };
+    document.getElementById('closeInspectorBtn').onclick = () => { inspector.classList.remove('open'); selectedNodeId = null; };
+    document.getElementById('resetViewBtn').onclick = () => { camera = { x: 0, y: 0, zoom: 0.92 }; };
+    document.getElementById('searchInput').oninput = e => { searchQuery = e.target.value; };
 
     document.getElementById('exportBtn').onclick = () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mot-map-of-trials.json';
-      a.click();
+      const a = document.createElement('a'); a.href = url; a.download = 'mot-map-of-trials.json'; a.click();
       URL.revokeObjectURL(url);
     };
-
-    document.getElementById('importBtn').onclick = () => {
-      document.getElementById('importFile').click();
-    };
-
+    document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
     document.getElementById('importFile').onchange = e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1871,33 +1045,20 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            state = migrateGraphData(parsed);
-            saveState();
-            inspector.classList.remove('open');
-            selectedNodeId = null;
+            state = migrateGraphData(parsed); saveState(); inspector.classList.remove('open'); selectedNodeId = null;
           }
-        } catch (err) {
-          alert('Invalid JSON file.');
-        }
+        } catch (err) { alert('Invalid JSON file.'); }
       };
       reader.readAsText(file);
     };
-
     document.getElementById('resetDataBtn').onclick = () => {
       if (confirm('Reset Map Of Trials to the clean core constellation?')) {
-        state = buildDefaultGraph();
-        saveState();
-        inspector.classList.remove('open');
-        selectedNodeId = null;
+        state = buildDefaultGraph(); saveState(); inspector.classList.remove('open'); selectedNodeId = null;
       }
     };
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
   </script>
 </body>
