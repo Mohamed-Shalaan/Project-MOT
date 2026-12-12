@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>MoT : Map Of Trials — v2.0</title>
+<title>MoT : Map Of Trials — v2.1</title>
 <style>
   :root {
     --bg: #07080f;
@@ -81,6 +80,11 @@
   button.active-toggle {
     background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; color: #fef3c7;
   }
+  button.link-btn {
+    background: transparent; border: none; color: #c084fc;
+    padding: 4px 6px; font-size: 12px; text-decoration: underline;
+  }
+  button.link-btn:hover { background: transparent; color: #e9d5ff; transform: none; }
 
   input, textarea, select {
     background: rgba(15, 23, 42, 0.9); color: var(--text);
@@ -154,7 +158,7 @@
     position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%) translateY(20px);
     background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(168, 85, 247, 0.55);
     color: #f8fafc; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 150;
     box-shadow: 0 10px 30px rgba(0,0,0,0.6);
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -175,15 +179,39 @@
   }
   #auth-overlay.hidden { display: none; }
   .auth-card {
-    width: 100%; max-width: 390px; background: #0e1222;
+    width: 100%; max-width: 410px; background: #0e1222;
     border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 20px;
-    padding: 26px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    padding: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
   }
   .auth-card h2 { font-size: 21px; margin-bottom: 6px; text-align: center; }
-  .auth-card p { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 18px; }
-  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
-  .auth-tabs button.active { background: rgba(168, 85, 247, 0.3); border-color: #c084fc; }
+  .auth-card p.sub { font-size: 12.5px; color: var(--muted); text-align: center; margin-bottom: 16px; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .auth-tabs button { justify-content: center; font-size: 12px; padding: 6px 8px; }
+  .auth-tabs button.active { background: rgba(168, 85, 247, 0.32); border-color: #c084fc; color: #fff; }
   .auth-error { color: #fca5a5; font-size: 12px; min-height: 18px; margin-bottom: 8px; text-align: center; }
+  .auth-divider {
+    display: flex; align-items: center; gap: 8px; margin: 14px 0 10px;
+    font-size: 11px; color: var(--muted);
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: ""; flex: 1; height: 1px; background: rgba(148, 163, 184, 0.2);
+  }
+  .recovery-box {
+    background: rgba(168, 85, 247, 0.14); border: 1px dashed #c084fc;
+    border-radius: 12px; padding: 14px; text-align: center; margin: 12px 0;
+  }
+  .recovery-code {
+    font-family: monospace; font-size: 18px; font-weight: 800; letter-spacing: 1.5px;
+    color: #fde68a; margin: 8px 0; user-select: text; -webkit-user-select: text;
+  }
+  .account-chips {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px;
+  }
+  .account-chip {
+    background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(96, 165, 250, 0.45);
+    color: #dbeafe; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
+  }
+  .account-chip:hover { background: rgba(59, 130, 246, 0.38); }
 
   @media (max-width: 700px) {
     #search-input { width: 120px; }
@@ -200,7 +228,7 @@
 <div class="hud-top">
   <div class="hud-group">
     <span class="brand-title">MoT : Map Of Trials</span>
-    <span class="version-badge">mot-v2.0</span>
+    <span class="version-badge">mot-v2.1</span>
     <span id="user-chip" style="font-size:12px;color:#cbd5e1;margin-inline-start:4px;"></span>
   </div>
 
@@ -280,28 +308,68 @@
 <!-- Auth Overlay -->
 <div id="auth-overlay">
   <div class="auth-card">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+      <button id="auth-lang-btn" style="padding:3px 8px;font-size:11px;">AR / EN</button>
+    </div>
     <h2 class="brand-title" style="font-size:24px;">MoT : Map Of Trials</h2>
-    <p id="auth-subtitle">Constellation Personal Growth & Trial Tracker • mot-v2.0</p>
-    <div class="auth-tabs">
-      <button id="tab-login" class="active">Login</button>
-      <button id="tab-register">Create Account</button>
+    <p class="sub" id="auth-subtitle">Constellation Personal Growth & Trial Tracker • mot-v2.1</p>
+
+    <!-- Main Auth Forms -->
+    <div id="auth-main-view">
+      <div class="auth-tabs">
+        <button id="tab-login" class="active" data-i18n="tabLogin">Login</button>
+        <button id="tab-register" data-i18n="tabRegister">New Account</button>
+        <button id="tab-recover" data-i18n="tabRecover">Forgot Pass</button>
+      </div>
+
+      <div id="existing-accounts-wrap" style="display:none;">
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:5px;" data-i18n="savedAccounts">Saved accounts on this browser:</div>
+        <div class="account-chips" id="account-chips"></div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="usernameLabel">Username</label>
+        <input type="text" id="auth-user" autocomplete="username" placeholder="Enter username..." />
+      </div>
+
+      <div class="field" id="recovery-key-field" style="display:none;">
+        <label data-i18n="recoveryKeyLabel">Recovery Key (e.g. MOT-XXXX-XX)</label>
+        <input type="text" id="auth-recovery-key" placeholder="MOT-XXXX-XX" style="font-family:monospace;text-transform:uppercase;" />
+      </div>
+
+      <div class="field">
+        <label id="pass-field-label" data-i18n="passwordLabel">Password</label>
+        <input type="password" id="auth-pass" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+      <button id="auth-submit" class="primary" style="width:100%;justify-content:center;padding:10px;" data-i18n="enterBtn">Enter Constellation</button>
+
+      <div class="auth-divider"><span data-i18n="orDivider">OR</span></div>
+      <button id="btn-auth-json" style="width:100%;justify-content:center;padding:8px;">
+        ⬆ <span data-i18n="restoreJsonLogin">Restore & Enter via JSON Backup</span>
+      </button>
+      <input type="file" id="auth-import-file" accept=".json" style="display:none" />
     </div>
-    <div class="field">
-      <label>Username</label>
-      <input type="text" id="auth-user" autocomplete="username" placeholder="Enter username..." />
+
+    <!-- Recovery Key Generated View (After Register) -->
+    <div id="auth-key-created-view" style="display:none;">
+      <div class="recovery-box">
+        <div style="font-size:13px;font-weight:700;color:#e9d5ff;" data-i18n="saveKeyTitle">Save Your Recovery Key!</div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;" data-i18n="saveKeyDesc">Keep this code safe. You will need it if you ever forget your password.</div>
+        <div class="recovery-code" id="generated-key-display">MOT-0000-XX</div>
+        <button id="btn-copy-key" style="margin-top:4px;">📋 <span data-i18n="copyKey">Copy Key</span></button>
+      </div>
+      <button id="btn-proceed-map" class="primary" style="width:100%;justify-content:center;padding:10px;margin-top:8px;" data-i18n="continueToMap">Continue to My Map →</button>
     </div>
-    <div class="field">
-      <label>Password</label>
-      <input type="password" id="auth-pass" autocomplete="current-password" placeholder="••••••••" />
-    </div>
-    <div class="auth-error" id="auth-error"></div>
-    <button id="auth-submit" class="primary" style="width:100%;justify-content:center;padding:10px;">Enter Constellation</button>
   </div>
 </div>
 
 <script>
 (() => {
   'use strict';
+
+  const MASTER_PASSKEY = 'admin-x';
 
   /* ==================== I18N DICTIONARY ==================== */
   const I18N = {
@@ -317,7 +385,23 @@
       toastSelectTarget: 'Click another node to link/unlink (Esc to cancel)',
       toastLayout: 'Branches arranged cleanly', toastPng: 'High-res PNG exported!',
       toastNoMatch: 'No matching trial found', toastProtected: 'Core & primary paths cannot be deleted',
-      confirmDelete: 'Delete this node and all its branching sub-trials?'
+      confirmDelete: 'Delete this node and all its branching sub-trials?',
+      tabLogin: 'Login', tabRegister: 'New Account', tabRecover: 'Forgot Pass',
+      savedAccounts: 'Saved accounts on this browser:',
+      usernameLabel: 'Username', passwordLabel: 'Password', newPasswordLabel: 'New Password',
+      recoveryKeyLabel: 'Recovery Key (e.g. MOT-XXXX-XX)',
+      enterBtn: 'Enter Constellation', resetPassBtn: 'Reset Password & Enter',
+      orDivider: 'OR', restoreJsonLogin: 'Restore & Enter via JSON Backup',
+      saveKeyTitle: 'Save Your Recovery Key!',
+      saveKeyDesc: 'Keep this code safe. You will need it if you ever forget your password.',
+      copyKey: 'Copy Key', continueToMap: 'Continue to My Map →',
+      toastCopied: 'Recovery key copied!', toastPassReset: 'Password updated successfully!',
+      errRequired: 'Username and password are required.',
+      errUserExists: 'Username already exists.',
+      errInvalidLogin: 'Invalid username or password.',
+      errUserNotFound: 'Account not found.',
+      errInvalidKey: 'Invalid recovery key for this account.',
+      errSelectUserMaster: 'Click an account above or type a username to unlock with master key.'
     },
     ar: {
       undo: 'تراجع', redo: 'إعادة', autoLayout: 'تنظيم تلقائي', reset: 'توسيط',
@@ -331,7 +415,23 @@
       toastSelectTarget: 'اضغط على عقدة أخرى للربط أو الفصل (Esc للإلغاء)',
       toastLayout: 'تم تنظيم الفروع شعاعياً بنجاح', toastPng: 'تم تصدير الخريطة كصورة عالية الدقة!',
       toastNoMatch: 'لم يتم العثور على نتائج مطابقة', toastProtected: 'لا يمكن حذف النواة أو المسارات الأساسية',
-      confirmDelete: 'هل تريد حذف هذه العقدة وجميع الاختبارات المتفرعة منها؟'
+      confirmDelete: 'هل تريد حذف هذه العقدة وجميع الاختبارات المتفرعة منها؟',
+      tabLogin: 'دخول', tabRegister: 'حساب جديد', tabRecover: 'نسيت الرقم السري',
+      savedAccounts: 'الحسابات المحفوظة على هذا المتصفح:',
+      usernameLabel: 'اسم المستخدم', passwordLabel: 'الرقم السري', newPasswordLabel: 'الرقم السري الجديد',
+      recoveryKeyLabel: 'رمز الاسترداد (مثال: MOT-XXXX-XX)',
+      enterBtn: 'دخول إلى الخريطة', resetPassBtn: 'تعيين الرقم السري والدخول',
+      orDivider: 'أو', restoreJsonLogin: 'استعادة والدخول عبر ملف JSON',
+      saveKeyTitle: 'احفظ رمز الاسترداد الخاص بك!',
+      saveKeyDesc: 'احتفظ بهذا الرمز في مكان آمن؛ ستحتاجه لإعادة تعيين الرقم السري إذا نسيته.',
+      copyKey: 'نسخ الرمز', continueToMap: 'المتابعة إلى خريطتي ←',
+      toastCopied: 'تم نسخ رمز الاسترداد!', toastPassReset: 'تم تحديث الرقم السري بنجاح!',
+      errRequired: 'يرجى إدخال اسم المستخدم والرقم السري.',
+      errUserExists: 'اسم المستخدم مسجل بالفعل.',
+      errInvalidLogin: 'اسم المستخدم أو الرقم السري غير صحيح.',
+      errUserNotFound: 'الحساب غير موجود.',
+      errInvalidKey: 'رمز الاسترداد غير صحيح لهذا الحساب.',
+      errSelectUserMaster: 'اختر حساباً من القائمة أعلاه أو اكتب اسم المستخدم لفتحه بالرمز الخاص.'
     }
   };
 
@@ -347,23 +447,16 @@
   /* ==================== DEFAULT CONSTELLATION ==================== */
   function createDefaultMap() {
     const nodes = [
-      // Tier 0: Amethyst Core
       { id: 'core', tier: 0, archetype: 'PATH', domain: 'core', x: 0, y: 0, titleEn: 'Self Mastery', titleAr: 'إتقان الذات', notes: 'Central Amethyst Pentagon Core', status: 'active' },
-
-      // Tier 1: Three Main Gemstone Paths
       { id: 'p_health', tier: 1, archetype: 'PATH', domain: 'health', x: 0, y: -230, titleEn: 'Health', titleAr: 'الصحة', notes: 'Emerald-Green Path of Vitality', status: 'active' },
       { id: 'p_auth', tier: 1, archetype: 'PATH', domain: 'authority', x: 205, y: 125, titleEn: 'Authority', titleAr: 'السلطة والتأثير', notes: 'Red Ruby Path of Leadership & Resources', status: 'active' },
       { id: 'p_know', tier: 1, archetype: 'PATH', domain: 'knowledge', x: -205, y: 125, titleEn: 'Knowledge', titleAr: 'المعرفة', notes: 'Blue Sapphire Path of Wisdom & Craft', status: 'active' },
-
-      // Tier 2: Nine Sub-Nodes (Goals)
       { id: 'g_h1', tier: 2, archetype: 'GOAL', domain: 'health', x: -130, y: -380, titleEn: 'Strength', titleAr: 'القوة البدنية', notes: '', status: 'active' },
       { id: 'g_h2', tier: 2, archetype: 'GOAL', domain: 'health', x: 0, y: -420, titleEn: 'Endurance', titleAr: 'التحمل', notes: '', status: 'active' },
       { id: 'g_h3', tier: 2, archetype: 'GOAL', domain: 'health', x: 130, y: -380, titleEn: 'Recovery', titleAr: 'الاستشفاء', notes: '', status: 'active' },
-
       { id: 'g_a1', tier: 2, archetype: 'GOAL', domain: 'authority', x: 375, y: 35, titleEn: 'Leadership', titleAr: 'القيادة', notes: '', status: 'active' },
       { id: 'g_a2', tier: 2, archetype: 'GOAL', domain: 'authority', x: 395, y: 185, titleEn: 'Wealth', titleAr: 'الثروة', notes: '', status: 'active' },
       { id: 'g_a3', tier: 2, archetype: 'GOAL', domain: 'authority', x: 280, y: 310, titleEn: 'Discipline', titleAr: 'الانضباط', notes: '', status: 'active' },
-
       { id: 'g_k1', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -375, y: 35, titleEn: 'Strategy', titleAr: 'الاستراتيجية', notes: '', status: 'active' },
       { id: 'g_k2', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -395, y: 185, titleEn: 'Engineering', titleAr: 'الهندسة والبناء', notes: '', status: 'active' },
       { id: 'g_k3', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -280, y: 310, titleEn: 'Mindfulness', titleAr: 'الصفاء الذهني', notes: '', status: 'active' }
@@ -383,16 +476,13 @@
   const state = {
     lang: localStorage.getItem('mot_lang') || 'en',
     currentUser: null,
+    pendingUser: null,
     nodes: [],
     edges: [],
     undoStack: [],
     redoStack: [],
     editsSinceBackup: 0,
-
-    // Camera & Smooth Lerp
     cam: { x: 0, y: 0, zoom: 0.92, targetX: 0, targetY: 0, targetZoom: 0.92 },
-
-    // Interaction
     selectedId: null,
     hoveredId: null,
     draggingId: null,
@@ -403,17 +493,23 @@
     pointers: new Map(),
     initialPinchDist: null,
     initialPinchZoom: 1,
-
-    // Visual Effects & Render Loop
     shockwaves: [],
     stars: [],
     needsRender: true
   };
 
-  /* ==================== STORAGE & AUTH ==================== */
+  /* ==================== STORAGE, RECOVERY KEYS & AUTH ==================== */
   async function hashPassword(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function generateRecoveryKey() {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const c1 = chars[Math.floor(Math.random() * chars.length)];
+    const c2 = chars[Math.floor(Math.random() * chars.length)];
+    return `MOT-${num}-${c1}${c2}`;
   }
 
   function getUsers() {
@@ -421,9 +517,16 @@
     catch { return {}; }
   }
 
+  function getUserRecord(users, username) {
+    const entry = users[username];
+    if (!entry) return null;
+    if (typeof entry === 'string') return { hash: entry, recoveryKey: null };
+    return entry;
+  }
+
   function saveUserMap() {
     if (!state.currentUser) return;
-    const payload = JSON.stringify({ nodes: state.nodes, edges: state.edges, updatedAt: Date.now() });
+    const payload = JSON.stringify({ owner: state.currentUser, nodes: state.nodes, edges: state.edges, updatedAt: Date.now() });
     localStorage.setItem(`mot_data_${state.currentUser}`, payload);
   }
 
@@ -484,8 +587,7 @@
     document.getElementById('btn-redo').disabled = state.redoStack.length === 0;
   }
 
-  /* ==================== GRAPH ALGORITHMS (CYCLE DETECTION, LINEAGE, LAYOUT) ==================== */
-  // Prevent circular loops (DAG enforcement)
+  /* ==================== GRAPH ALGORITHMS ==================== */
   function wouldCreateCycle(fromId, toId) {
     if (fromId === toId) return true;
     const visited = new Set();
@@ -502,12 +604,10 @@
     return false;
   }
 
-  // Get full lineage (ancestors + descendants) for Hover Highlighting
   function getLineageSet(nodeId) {
     const nodeSet = new Set([nodeId]);
     const edgeSet = new Set();
 
-    // Traverse ancestors
     const up = [nodeId];
     while (up.length) {
       const curr = up.pop();
@@ -519,7 +619,6 @@
       });
     }
 
-    // Traverse descendants
     const down = [nodeId];
     while (down.length) {
       const curr = down.pop();
@@ -533,7 +632,6 @@
     return { nodeSet, edgeSet };
   }
 
-  // Calculate completion progress for Tier 1 & Tier 2 nodes
   function getDescendantStats(nodeId) {
     let total = 0, completed = 0;
     const visited = new Set([nodeId]);
@@ -555,7 +653,6 @@
     return { total, completed };
   }
 
-  // Radial Auto-Layout for Tier 3+ Branches + Collision Relaxation
   function autoArrangeBranches() {
     pushHistory();
     const childrenMap = new Map();
@@ -583,7 +680,6 @@
       });
     }
 
-    // Start radial layout from each Tier 2 goal outward from core
     state.nodes.filter(n => n.tier === 2).forEach(goal => {
       const outwardAngle = Math.atan2(goal.y, goal.x);
       layoutSubtree(goal.id, outwardAngle, Math.PI * 0.55, 135);
@@ -647,14 +743,6 @@
     };
   }
 
-  function worldToScreen(wx, wy) {
-    return {
-      x: (wx - state.cam.x) * state.cam.zoom + window.innerWidth / 2,
-      y: (wy - state.cam.y) * state.cam.zoom + window.innerHeight / 2
-    };
-  }
-
-  // Smooth Camera Focus with Side-Panel Offset compensation
   function focusOnNode(node, zoomTarget = null) {
     if (!node) return;
     const inspOpen = document.getElementById('inspector').classList.contains('open');
@@ -676,7 +764,6 @@
     return 12;
   }
 
-  // Custom Shape Archetypes
   function drawPolygon(c, x, y, r, sides, rotation = -Math.PI / 2) {
     c.beginPath();
     for (let i = 0; i < sides; i++) {
@@ -703,13 +790,12 @@
   function drawNodeShape(c, node, r) {
     const arch = node.archetype || (node.tier <= 1 ? 'PATH' : node.tier === 2 ? 'GOAL' : node.tier === 3 ? 'SKILL' : 'TRIAL');
     if (node.tier === 0 || arch === 'PATH') {
-      drawPolygon(c, node.x, node.y, r, 5); // Pentagon
+      drawPolygon(c, node.x, node.y, r, 5);
     } else if (arch === 'GOAL') {
-      drawPolygon(c, node.x, node.y, r, 6, 0); // Hexagon
+      drawPolygon(c, node.x, node.y, r, 6, 0);
     } else if (arch === 'SKILL') {
-      drawPolygon(c, node.x, node.y, r * 1.08, 4, 0); // Diamond
+      drawPolygon(c, node.x, node.y, r * 1.08, 4, 0);
     } else {
-      // Trial: Octagonal Gem Shard
       drawPolygon(c, node.x, node.y, r, 8, Math.PI / 8);
     }
   }
@@ -717,7 +803,6 @@
   function renderScene(targetCtx, w, h, isExport = false) {
     targetCtx.clearRect(0, 0, w, h);
 
-    // Deep Cosmic Gradient
     const bgGrad = targetCtx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, Math.max(w, h) * 0.75);
     bgGrad.addColorStop(0, '#0f1326');
     bgGrad.addColorStop(1, '#06070d');
@@ -729,14 +814,12 @@
     targetCtx.scale(state.cam.zoom, state.cam.zoom);
     targetCtx.translate(-state.cam.x, -state.cam.y);
 
-    // Viewport Culling Bounds
     const pad = 160 / state.cam.zoom;
     const minX = state.cam.x - (w / 2) / state.cam.zoom - pad;
     const maxX = state.cam.x + (w / 2) / state.cam.zoom + pad;
     const minY = state.cam.y - (h / 2) / state.cam.zoom - pad;
     const maxY = state.cam.y + (h / 2) / state.cam.zoom + pad;
 
-    // Subtle Starfield
     state.stars.forEach(s => {
       if (s.x < minX || s.x > maxX || s.y < minY || s.y > maxY) return;
       targetCtx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
@@ -745,7 +828,6 @@
       targetCtx.fill();
     });
 
-    // Subtle Constellation Orbit Rings
     [230, 400].forEach(rad => {
       targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
       targetCtx.lineWidth = 1;
@@ -756,11 +838,9 @@
       targetCtx.setLineDash([]);
     });
 
-    // Hover Lineage Highlighting
     const activeFocusId = !isExport ? (state.hoveredId || state.selectedId) : null;
     const lineage = activeFocusId ? getLineageSet(activeFocusId) : null;
 
-    // Draw Edges
     state.edges.forEach((edge, idx) => {
       const a = state.nodes.find(n => n.id === edge.from);
       const b = state.nodes.find(n => n.id === edge.to);
@@ -776,7 +856,6 @@
       targetCtx.strokeStyle = inLineage && lineage ? pal.stroke : 'rgba(148, 163, 184, 0.45)';
       targetCtx.lineWidth = inLineage && lineage ? 2.6 : 1.5;
 
-      // Subtle curved cosmic tether
       const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.06;
       const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.06;
       targetCtx.beginPath();
@@ -786,7 +865,6 @@
       targetCtx.restore();
     });
 
-    // Draw Shockwaves (Completion Celebration)
     state.shockwaves.forEach(sw => {
       targetCtx.save();
       targetCtx.strokeStyle = `rgba(251, 191, 36, ${sw.alpha})`;
@@ -797,10 +875,8 @@
       targetCtx.restore();
     });
 
-    // Search Matching
     const q = state.searchQuery.trim().toLowerCase();
 
-    // Draw Nodes
     state.nodes.forEach(node => {
       if (node.x < minX || node.x > maxX || node.y < minY || node.y > maxY) return;
 
@@ -814,7 +890,6 @@
       targetCtx.save();
       targetCtx.globalAlpha = inLineage ? 1 : 0.25;
 
-      // Progress Ring for Tier 1 & 2
       if (node.tier === 1 || node.tier === 2) {
         const stats = getDescendantStats(node.id);
         if (stats.total > 0) {
@@ -834,7 +909,6 @@
         }
       }
 
-      // Selection / Search Halo
       if (isSelected || isMatch) {
         targetCtx.strokeStyle = isMatch ? '#facc15' : '#ffffff';
         targetCtx.lineWidth = 2.5;
@@ -843,7 +917,6 @@
         targetCtx.stroke();
       }
 
-      // Gemstone Glow & Fill
       targetCtx.shadowColor = pal.glow;
       targetCtx.shadowBlur = isSelected || node.tier <= 1 ? 18 : 10;
       targetCtx.fillStyle = pal.fill;
@@ -855,7 +928,6 @@
       targetCtx.shadowBlur = 0;
       targetCtx.stroke();
 
-      // Carved Pentagram inside Core
       if (node.tier === 0) {
         targetCtx.strokeStyle = 'rgba(233, 213, 255, 0.65)';
         targetCtx.lineWidth = 1.6;
@@ -863,7 +935,6 @@
         targetCtx.stroke();
       }
 
-      // Semantic Zoom Labels with Dark Pill Backdrop (Prevents Overlapping Clutter)
       const showLabel = node.tier <= 2 || state.cam.zoom >= 0.68 || isSelected || isMatch;
       if (showLabel) {
         const label = state.lang === 'ar' ? (node.titleAr || node.titleEn) : (node.titleEn || node.titleAr);
@@ -900,7 +971,6 @@
     miniCtx.save();
     miniCtx.translate(mw / 2, mh / 2);
 
-    // Edges
     miniCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
     miniCtx.lineWidth = 1;
     state.edges.forEach(e => {
@@ -913,7 +983,6 @@
       miniCtx.stroke();
     });
 
-    // Nodes
     state.nodes.forEach(n => {
       const pal = PALETTE[n.domain] || PALETTE.core;
       miniCtx.fillStyle = pal.stroke;
@@ -922,7 +991,6 @@
       miniCtx.fill();
     });
 
-    // Camera Viewport Box
     const vw = (window.innerWidth / state.cam.zoom) * scale;
     const vh = (window.innerHeight / state.cam.zoom) * scale;
     miniCtx.strokeStyle = '#a855f7';
@@ -933,7 +1001,6 @@
   }
 
   function animationLoop() {
-    // Smooth Camera Interpolation
     const dx = state.cam.targetX - state.cam.x;
     const dy = state.cam.targetY - state.cam.y;
     const dz = state.cam.targetZoom - state.cam.zoom;
@@ -946,7 +1013,6 @@
       state.needsRender = true;
     }
 
-    // Shockwave Updates
     if (state.shockwaves.length) {
       state.shockwaves.forEach(sw => { sw.r += 3.5; sw.alpha -= 0.025; });
       state.shockwaves = state.shockwaves.filter(sw => sw.alpha > 0);
@@ -963,7 +1029,6 @@
 
   /* ==================== HIT TESTING & POINTER / TOUCH EVENTS ==================== */
   function hitTestNode(wx, wy) {
-    // Adaptive Hitbox Padding when zoomed out
     const extraPad = Math.max(6, 14 / state.cam.zoom);
     for (let i = state.nodes.length - 1; i >= 0; i--) {
       const n = state.nodes[i];
@@ -990,7 +1055,6 @@
     const hit = hitTestNode(wPos.x, wPos.y);
     state.lastPointer = { x: e.clientX, y: e.clientY };
 
-    // Handle Link / Merge Mode
     if (state.connectSourceId) {
       if (hit && hit.id !== state.connectSourceId) {
         toggleEdgeConnection(state.connectSourceId, hit.id);
@@ -1019,7 +1083,6 @@
       state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    // Pinch-to-Zoom on Mobile/Touch
     if (state.pointers.size === 2 && state.initialPinchDist) {
       const pts = Array.from(state.pointers.values());
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -1053,7 +1116,6 @@
       return;
     }
 
-    // Hover Lineage Detection
     const hit = hitTestNode(wPos.x, wPos.y);
     const newHover = hit ? hit.id : null;
     if (newHover !== state.hoveredId) {
@@ -1082,7 +1144,6 @@
     markDirty();
   }, { passive: false });
 
-  // Minimap Click Navigation
   miniCanvas.addEventListener('pointerdown', e => {
     const rect = miniCanvas.getBoundingClientRect();
     const mx = (e.clientX - rect.left) * (miniCanvas.width / rect.width) - miniCanvas.width / 2;
@@ -1178,7 +1239,6 @@
     selectNode(newNode.id);
   }
 
-  // Cascading Subtree Deletion
   function deleteBranch() {
     const target = state.nodes.find(n => n.id === state.selectedId);
     if (!target || target.tier <= 1) {
@@ -1194,7 +1254,6 @@
       added = false;
       state.edges.forEach(e => {
         if (toRemove.has(e.from) && !toRemove.has(e.to)) {
-          // Only delete child if it has no other surviving parent
           const otherParents = state.edges.filter(oe => oe.to === e.to && !toRemove.has(oe.from));
           if (otherParents.length === 0) {
             toRemove.add(e.to);
@@ -1223,7 +1282,6 @@
     renderScene(octx, off.width, off.height, true);
     Object.assign(state.cam, prevCam);
 
-    // Watermark Signature
     octx.fillStyle = 'rgba(226, 232, 240, 0.45)';
     octx.font = '600 22px Segoe UI, sans-serif';
     octx.fillText(`MoT : Map Of Trials • ${state.currentUser || 'Constellation'}`, 40, off.height - 36);
@@ -1236,7 +1294,7 @@
   }
 
   function exportJSON() {
-    const blob = new Blob([JSON.stringify({ version: 'mot-v2.0', nodes: state.nodes, edges: state.edges }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ version: 'mot-v2.1', owner: state.currentUser, nodes: state.nodes, edges: state.edges }, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.download = `mot-backup-${state.currentUser}-${new Date().toISOString().slice(0, 10)}.json`;
     link.href = URL.createObjectURL(blob);
@@ -1257,6 +1315,7 @@
     });
     document.getElementById('search-input').placeholder = t('searchPlaceholder');
     document.getElementById('backup-msg').textContent = t('backupMsg');
+    updateAuthModeUI();
     localStorage.setItem('mot_lang', state.lang);
     markDirty();
   }
@@ -1270,7 +1329,6 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
-  // Inspector Live Inputs
   ['edit-title-en', 'edit-title-ar', 'edit-notes'].forEach(id => {
     document.getElementById(id).addEventListener('input', e => {
       const node = state.nodes.find(n => n.id === state.selectedId);
@@ -1295,7 +1353,6 @@
     markDirty();
   });
 
-  // Search Input & Enter Camera Focus
   const searchInput = document.getElementById('search-input');
   searchInput.addEventListener('input', e => {
     state.searchQuery = e.target.value;
@@ -1312,7 +1369,6 @@
     }
   });
 
-  // Top & Side Controls
   document.getElementById('btn-undo').addEventListener('click', undo);
   document.getElementById('btn-redo').addEventListener('click', redo);
   document.getElementById('btn-layout').addEventListener('click', autoArrangeBranches);
@@ -1351,6 +1407,10 @@
     state.lang = state.lang === 'en' ? 'ar' : 'en';
     applyLanguage();
   });
+  document.getElementById('auth-lang-btn').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'ar' : 'en';
+    applyLanguage();
+  });
 
   document.getElementById('btn-add-child').addEventListener('click', branchNewTrial);
   document.getElementById('btn-delete-node').addEventListener('click', deleteBranch);
@@ -1367,7 +1427,6 @@
     showToast(t('toastSelectTarget'));
   });
 
-  // Zoom Controls
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
     state.cam.targetZoom = Math.min(2.6, state.cam.targetZoom * 1.22); markDirty();
   });
@@ -1378,7 +1437,6 @@
     state.cam.targetX = 0; state.cam.targetY = 0; state.cam.targetZoom = 0.92; markDirty();
   });
 
-  // Keyboard Shortcuts
   window.addEventListener('keydown', e => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -1390,49 +1448,193 @@
     }
   });
 
-  /* ==================== AUTH FLOW ==================== */
-  let authMode = 'login';
+  /* ==================== AUTH, RECOVERY & MASTER PASSKEY FLOW ==================== */
+  let authMode = 'login'; // 'login' | 'register' | 'recover'
   const tabLogin = document.getElementById('tab-login');
   const tabReg = document.getElementById('tab-register');
+  const tabRec = document.getElementById('tab-recover');
   const authErr = document.getElementById('auth-error');
 
-  tabLogin.addEventListener('click', () => {
-    authMode = 'login'; tabLogin.classList.add('active'); tabReg.classList.remove('active'); authErr.textContent = '';
-  });
-  tabReg.addEventListener('click', () => {
-    authMode = 'register'; tabReg.classList.add('active'); tabLogin.classList.remove('active'); authErr.textContent = '';
-  });
+  function renderSavedAccountChips() {
+    const users = getUsers();
+    const names = Object.keys(users);
+    const wrap = document.getElementById('existing-accounts-wrap');
+    const chips = document.getElementById('account-chips');
+    chips.innerHTML = '';
+
+    if (names.length > 0 && authMode !== 'register') {
+      wrap.style.display = 'block';
+      names.forEach(name => {
+        const chip = document.createElement('span');
+        chip.className = 'account-chip';
+        chip.textContent = name;
+        chip.addEventListener('click', () => {
+          document.getElementById('auth-user').value = name;
+          document.getElementById('auth-pass').focus();
+        });
+        chips.appendChild(chip);
+      });
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function updateAuthModeUI() {
+    tabLogin.classList.toggle('active', authMode === 'login');
+    tabReg.classList.toggle('active', authMode === 'register');
+    tabRec.classList.toggle('active', authMode === 'recover');
+    authErr.textContent = '';
+
+    const recField = document.getElementById('recovery-key-field');
+    const passLabel = document.getElementById('pass-field-label');
+    const submitBtn = document.getElementById('auth-submit');
+
+    if (authMode === 'recover') {
+      recField.style.display = 'block';
+      passLabel.textContent = t('newPasswordLabel');
+      submitBtn.textContent = t('resetPassBtn');
+    } else {
+      recField.style.display = 'none';
+      passLabel.textContent = t('passwordLabel');
+      submitBtn.textContent = t('enterBtn');
+    }
+    renderSavedAccountChips();
+  }
+
+  tabLogin.addEventListener('click', () => { authMode = 'login'; updateAuthModeUI(); });
+  tabReg.addEventListener('click', () => { authMode = 'register'; updateAuthModeUI(); });
+  tabRec.addEventListener('click', () => { authMode = 'recover'; updateAuthModeUI(); });
 
   async function handleAuth() {
     const user = document.getElementById('auth-user').value.trim();
     const pass = document.getElementById('auth-pass').value;
-    if (!user || !pass) { authErr.textContent = 'Username and password required.'; return; }
-
     const users = getUsers();
+
+    // Master Passkey Shortcut (admin-x)
+    if (pass === MASTER_PASSKEY && authMode !== 'recover') {
+      if (!user) {
+        renderSavedAccountChips();
+        authErr.textContent = t('errSelectUserMaster');
+        return;
+      }
+      if (!users[user]) {
+        const recKey = generateRecoveryKey();
+        const hash = await hashPassword(MASTER_PASSKEY);
+        users[user] = { hash, recoveryKey: recKey };
+        localStorage.setItem('mot_users', JSON.stringify(users));
+      }
+      startSession(user);
+      return;
+    }
+
+    if (!user || !pass) {
+      authErr.textContent = t('errRequired');
+      return;
+    }
+
     const hash = await hashPassword(pass);
 
     if (authMode === 'register') {
-      if (users[user]) { authErr.textContent = 'Username already exists.'; return; }
-      users[user] = hash;
-      localStorage.setItem('mot_users', JSON.stringify(users));
-      startSession(user);
-    } else {
-      if (!users[user] || users[user] !== hash) {
-        authErr.textContent = 'Invalid username or password.'; return;
+      if (users[user]) {
+        authErr.textContent = t('errUserExists');
+        return;
       }
-      startSession(user);
+      const recKey = generateRecoveryKey();
+      users[user] = { hash, recoveryKey: recKey };
+      localStorage.setItem('mot_users', JSON.stringify(users));
+
+      state.pendingUser = user;
+      document.getElementById('generated-key-display').textContent = recKey;
+      document.getElementById('auth-main-view').style.display = 'none';
+      document.getElementById('auth-key-created-view').style.display = 'block';
+      return;
     }
+
+    if (authMode === 'recover') {
+      const rec = getUserRecord(users, user);
+      if (!rec) {
+        authErr.textContent = t('errUserNotFound');
+        return;
+      }
+      const inputKey = document.getElementById('auth-recovery-key').value.trim().toUpperCase();
+      const isMaster = inputKey === MASTER_PASSKEY.toUpperCase();
+      if (!isMaster && (!rec.recoveryKey || rec.recoveryKey.toUpperCase() !== inputKey)) {
+        authErr.textContent = t('errInvalidKey');
+        return;
+      }
+      const newKey = rec.recoveryKey || generateRecoveryKey();
+      users[user] = { hash, recoveryKey: newKey };
+      localStorage.setItem('mot_users', JSON.stringify(users));
+      showToast(t('toastPassReset'));
+      startSession(user);
+      return;
+    }
+
+    // Standard Login
+    const rec = getUserRecord(users, user);
+    if (!rec || rec.hash !== hash) {
+      authErr.textContent = t('errInvalidLogin');
+      return;
+    }
+    startSession(user);
   }
 
   function startSession(username) {
     state.currentUser = username;
+    state.pendingUser = null;
     localStorage.setItem('mot_session', username);
     document.getElementById('user-chip').textContent = `• ${username}`;
+    document.getElementById('auth-main-view').style.display = 'block';
+    document.getElementById('auth-key-created-view').style.display = 'none';
     document.getElementById('auth-overlay').classList.add('hidden');
+    document.getElementById('auth-pass').value = '';
     loadUserMap(username);
     updateUndoRedoButtons();
     markDirty();
   }
+
+  document.getElementById('btn-copy-key').addEventListener('click', () => {
+    const code = document.getElementById('generated-key-display').textContent;
+    navigator.clipboard.writeText(code).then(() => showToast(t('toastCopied')));
+  });
+
+  document.getElementById('btn-proceed-map').addEventListener('click', () => {
+    if (state.pendingUser) startSession(state.pendingUser);
+  });
+
+  // Restore & Enter directly via JSON Backup on Auth screen
+  document.getElementById('btn-auth-json').addEventListener('click', () => {
+    document.getElementById('auth-import-file').click();
+  });
+  document.getElementById('auth-import-file').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (Array.isArray(data.nodes) && Array.isArray(data.edges)) {
+          const typedUser = document.getElementById('auth-user').value.trim();
+          const username = typedUser || data.owner || 'RestoredUser';
+          const users = getUsers();
+          if (!users[username]) {
+            const hash = await hashPassword(MASTER_PASSKEY);
+            users[username] = { hash, recoveryKey: generateRecoveryKey() };
+            localStorage.setItem('mot_users', JSON.stringify(users));
+          }
+          localStorage.setItem(`mot_data_${username}`, JSON.stringify({
+            owner: username, nodes: data.nodes, edges: data.edges, updatedAt: Date.now()
+          }));
+          showToast(t('toastSaved'));
+          startSession(username);
+        }
+      } catch {
+        authErr.textContent = 'Invalid JSON backup file.';
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
 
   document.getElementById('auth-submit').addEventListener('click', handleAuth);
   document.getElementById('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
@@ -1441,6 +1643,8 @@
     localStorage.removeItem('mot_session');
     state.currentUser = null;
     closeInspector();
+    authMode = 'login';
+    updateAuthModeUI();
     document.getElementById('auth-overlay').classList.remove('hidden');
   });
 
@@ -1459,5 +1663,3 @@
 </script>
 </body>
 </html>
-mot-v2.0.html
-Displaying mot-v2.0.html.
