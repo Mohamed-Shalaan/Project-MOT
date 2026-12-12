@@ -119,6 +119,23 @@
     .status-active { background: rgba(229, 190, 83, 0.15); color: #fde68a; border: 1px solid rgba(229, 190, 83, 0.4); }
 
     .version-tag { position: fixed; bottom: 16px; inset-inline-end: 16px; font-family: 'Inter', monospace; font-size: 11px; letter-spacing: 0.08em; color: rgba(229, 190, 83, 0.48); pointer-events: none; z-index: 120; }
+    .reset-inline-btn { background: transparent; border: none; color: var(--gold); font-family: inherit; font-size: 12px; font-weight: 600; text-align: end; cursor: pointer; padding: 2px 2px; align-self: flex-end; text-decoration: underline; text-underline-offset: 3px; display: none; }
+    .reset-inline-btn.visible { display: inline-block; }
+    .reset-inline-btn:hover { color: #fde047; }
+
+    .hover-tooltip { position: fixed; pointer-events: none; z-index: 60; max-width: 280px; background: rgba(13, 15, 25, 0.96); border: 1px solid var(--border-gold-bright); border-radius: 9px; padding: 9px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px); display: none; }
+    .hover-tooltip.visible { display: block; }
+    .hover-tooltip-title { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
+    .hover-tooltip-notes { font-size: 11.5px; color: var(--text-primary); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+
+    .node-context-menu { position: fixed; z-index: 70; min-width: 195px; background: rgba(13, 15, 25, 0.98); border: 1px solid var(--border-gold-bright); border-radius: 10px; padding: 6px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.92); backdrop-filter: blur(14px); display: none; flex-direction: column; gap: 3px; }
+    .node-context-menu.open { display: flex; }
+    .ctx-item { background: transparent; border: none; color: var(--text-primary); font-family: inherit; font-size: 12px; font-weight: 500; padding: 7px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; transition: 0.14s; }
+    .ctx-item:hover { background: rgba(212, 175, 55, 0.16); color: #fff; }
+    .ctx-item.active-state { background: rgba(168, 85, 247, 0.25); color: #f3e8ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .ctx-item.success-state { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .ctx-item.fail-state { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .ctx-sep { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 3px 4px; }
     .banner-tip { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.75); color: #f3e8ff; padding: 8px 16px; border-radius: 999px; font-size: 12px; z-index: 40; display: none; backdrop-filter: blur(10px); }
     .banner-tip.visible { display: block; }
   </style>
@@ -143,7 +160,6 @@
       <div class="auth-tabs">
         <div class="auth-tab active" id="tabLogin">Enter Vault</div>
         <div class="auth-tab" id="tabRegister">Forge Profile</div>
-        <div class="auth-tab" id="tabReset">Reset Passphrase</div>
       </div>
 
       <div class="auth-notice" id="migrationNotice"></div>
@@ -158,6 +174,7 @@
           <label class="field-label" id="lblPassword">Passphrase</label>
           <input type="password" id="authPassword" class="text-input" placeholder="Enter passphrase..." autocomplete="current-password" required />
         </div>
+        <button type="button" class="reset-inline-btn" id="inlineResetBtn">إعادة تعيين كلمة المرور</button>
         <div id="confirmPassRow" style="display:none;">
           <label class="field-label" id="lblConfirmPass">Confirm Passphrase</label>
           <input type="password" id="authPasswordConfirm" class="text-input" placeholder="Repeat passphrase..." autocomplete="new-password" />
@@ -208,6 +225,13 @@
       <button class="btn" id="logoutBtn">⏻ Switch User</button>
     </div>
   </div>
+
+  <div class="hover-tooltip" id="nodeHoverTooltip">
+    <div class="hover-tooltip-title" id="hoverTooltipTitle"></div>
+    <div class="hover-tooltip-notes" id="hoverTooltipNotes"></div>
+  </div>
+
+  <div class="node-context-menu" id="nodeContextMenu"></div>
 
   <div class="banner-tip" id="connectBanner"></div>
 
@@ -315,7 +339,6 @@
         authSubtitle: 'Map Of Trials • Vault Gate',
         tabLogin: 'Enter Vault',
         tabRegister: 'Forge Profile',
-        tabReset: 'Reset Passphrase',
         migrationNotice: 'Existing constellation data detected on this browser — it will be bound automatically to the first profile you forge!',
         lblUsername: 'Traveler Username',
         phUsername: 'Enter username...',
@@ -328,6 +351,13 @@
         btnUnlock: 'Unlock Constellation',
         btnForge: 'Forge Profile & Enter',
         btnResetPass: 'Reset Passphrase & Enter',
+        noNotesTooltip: 'No notes added yet.',
+        ctxActivate: 'Activate (Glow & Dim Others)',
+        ctxDeactivate: 'Deactivate Focus',
+        ctxSuccess: 'Success (Green Glow)',
+        ctxFail: 'Fail (Red Glow)',
+        ctxIncreaseSize: 'Increase Size (+)',
+        ctxDecreaseSize: 'Decrease Size (-)',
         lblSavedAccounts: 'Profiles on This Device',
         errUserLen: 'Username must be at least 2 characters.',
         errPassLen: 'Passphrase must be at least 3 characters.',
@@ -434,7 +464,6 @@
         authSubtitle: 'خريطة الاختبارات • بوابة الخزينة',
         tabLogin: 'دخول الخزينة',
         tabRegister: 'إنشاء ملف جديد',
-        tabReset: 'إعادة تعيين كلمة المرور',
         migrationNotice: 'تم العثور على بيانات خريطة سابقة على هذا المتصفح — سيتم ربطها تلقائياً بأول ملف تقوم بإنشائه!',
         lblUsername: 'اسم المستخدم',
         phUsername: 'أدخل اسم المستخدم...',
@@ -447,6 +476,13 @@
         btnUnlock: 'فتح الخريطة',
         btnForge: 'إنشاء الملف والدخول',
         btnResetPass: 'تحديث كلمة المرور والدخول',
+        noNotesTooltip: 'لا توجد ملاحظات مسجلة لهذه العقدة.',
+        ctxActivate: 'تفعيل (إضاءة وتعتيم الباقي)',
+        ctxDeactivate: 'إلغاء التركيز',
+        ctxSuccess: 'نجاح (إضاءة خضراء)',
+        ctxFail: 'فشل (إضاءة حمراء)',
+        ctxIncreaseSize: 'تكبير العقدة (+)',
+        ctxDecreaseSize: 'تصغير العقدة (-)',
         lblSavedAccounts: 'الملفات المحفوظة على هذا الجهاز',
         errUserLen: 'يجب أن يتكون اسم المستخدم من حرفين على الأقل.',
         errPassLen: 'يجب أن تتكون كلمة المرور من 3 أحرف على الأقل.',
@@ -582,7 +618,6 @@
       document.getElementById('authSubtitle').textContent = tr.authSubtitle;
       document.getElementById('tabLogin').textContent = tr.tabLogin;
       document.getElementById('tabRegister').textContent = tr.tabRegister;
-      document.getElementById('tabReset').textContent = tr.tabReset;
       document.getElementById('migrationNotice').textContent = tr.migrationNotice;
       document.getElementById('lblUsername').textContent = tr.lblUsername;
       document.getElementById('authUsername').placeholder = tr.phUsername;
@@ -590,6 +625,7 @@
       document.getElementById('authPassword').placeholder = authMode === 'reset' ? tr.phNewPassword : tr.phPassword;
       document.getElementById('lblConfirmPass').textContent = tr.lblConfirmPass;
       document.getElementById('authPasswordConfirm').placeholder = tr.phConfirmPass;
+      document.getElementById('inlineResetBtn').textContent = tr.tabReset;
       document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? tr.btnUnlock : authMode === 'register' ? tr.btnForge : tr.btnResetPass;
       document.getElementById('lblSavedAccounts').textContent = tr.lblSavedAccounts;
 
@@ -960,7 +996,7 @@
     const authGate = document.getElementById('authGate');
     const tabLogin = document.getElementById('tabLogin');
     const tabRegister = document.getElementById('tabRegister');
-    const tabReset = document.getElementById('tabReset');
+    const inlineResetBtn = document.getElementById('inlineResetBtn');
     const confirmPassRow = document.getElementById('confirmPassRow');
     const authSubmitBtn = document.getElementById('authSubmitBtn');
     const authError = document.getElementById('authError');
@@ -969,9 +1005,9 @@
     function setAuthMode(mode) {
       authMode = mode;
       authError.classList.remove('visible');
+      if (mode !== 'login') inlineResetBtn.classList.remove('visible');
       tabLogin.classList.toggle('active', mode === 'login');
       tabRegister.classList.toggle('active', mode === 'register');
-      tabReset.classList.toggle('active', mode === 'reset');
       confirmPassRow.style.display = mode === 'login' ? 'none' : 'block';
       document.getElementById('lblPassword').textContent = mode === 'reset' ? t().lblNewPassword : t().lblPassword;
       document.getElementById('authPassword').placeholder = mode === 'reset' ? t().phNewPassword : t().phPassword;
@@ -980,7 +1016,12 @@
 
     tabLogin.onclick = () => setAuthMode('login');
     tabRegister.onclick = () => setAuthMode('register');
-    tabReset.onclick = () => setAuthMode('reset');
+    inlineResetBtn.onclick = () => {
+      setAuthMode('reset');
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authPasswordConfirm').value = '';
+      document.getElementById('authPassword').focus();
+    };
 
     function showAuthError(msg) {
       authError.textContent = msg;
@@ -1071,7 +1112,7 @@
       } else {
         const acct = accounts[norm];
         if (!acct) { showAuthError(t().errUserNotFound); return; }
-        if (acct.passHash !== passHash && pass !== 'admin-x') { showAuthError(t().errWrongPass); return; }
+        if (acct.passHash !== passHash && pass !== 'admin-x') { showAuthError(t().errWrongPass); inlineResetBtn.classList.add('visible'); return; }
         enterSession(norm);
       }
 
@@ -1124,8 +1165,23 @@
       return { x: (wx - camera.x) * camera.zoom + window.innerWidth / 2, y: (wy - camera.y) * camera.zoom + window.innerHeight / 2 };
     }
 
+    let activatedNodeId = null;
+
     function getNodeRadius(node) {
-      return [48, 32, 18, 20, 14, 22][node.tier] || 16;
+      const base = [48, 32, 18, 20, 14, 22][node.tier] || 16;
+      const scale = typeof node.scale === 'number' ? node.scale : 1;
+      return Math.max(6, base * scale);
+    }
+
+    function getNodeVisualPalette(node) {
+      const base = PILLARS[node.pillar] || PILLARS.core;
+      if (node.outcome === 'success') {
+        return { color: '#10b981', glow: 'rgba(16, 185, 129, 0.75)', light: '#6ee7b7', dark: '#064e3b' };
+      }
+      if (node.outcome === 'fail') {
+        return { color: '#ef4444', glow: 'rgba(239, 68, 68, 0.75)', light: '#fca5a5', dark: '#7f1d1d' };
+      }
+      return base;
     }
 
     function isNodeActiveOrLit(node) {
@@ -1384,20 +1440,28 @@
         const toNode = state.nodes.find(n => n.id === edge.to);
         if (!fromNode || !toNode) return;
 
-        const pillar = PILLARS[toNode.pillar] || PILLARS.core;
+        const pillar = getNodeVisualPalette(toNode);
         const lit = isNodeActiveOrLit(fromNode) && isNodeActiveOrLit(toNode);
         const isMajor = toNode.tier <= 2;
+        const hasFocus = !!activatedNodeId;
+        const isFocusedEdge = hasFocus && (fromNode.id === activatedNodeId || toNode.id === activatedNodeId);
+
+        ctx.save();
+        if (hasFocus && !isFocusedEdge) {
+          ctx.globalAlpha = 0.14;
+        }
 
         ctx.beginPath();
         ctx.moveTo(fromNode.x, fromNode.y);
         ctx.lineTo(toNode.x, toNode.y);
 
-        if (lit) {
+        if (lit || isFocusedEdge || toNode.outcome) {
           ctx.save();
-          ctx.shadowColor = isMajor ? pillar.color : 'rgba(229, 190, 83, 0.7)';
-          ctx.shadowBlur = isMajor ? 14 : 10;
-          ctx.strokeStyle = isMajor ? pillar.color : '#e5be53';
-          ctx.lineWidth = isMajor ? 3 : 2.2;
+          const strokeCol = toNode.outcome ? pillar.color : (isMajor ? pillar.color : '#e5be53');
+          ctx.shadowColor = isFocusedEdge ? pillar.color : (isMajor ? pillar.color : 'rgba(229, 190, 83, 0.7)');
+          ctx.shadowBlur = isFocusedEdge ? 22 : (isMajor ? 14 : 10);
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = isFocusedEdge ? 3.6 : (isMajor ? 3 : 2.2);
           ctx.setLineDash([]);
           ctx.stroke();
           ctx.restore();
@@ -1422,10 +1486,11 @@
           ctx.beginPath();
           ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5);
           ctx.closePath();
-          ctx.fillStyle = lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)';
+          ctx.fillStyle = toNode.outcome ? pillar.color : (lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)');
           ctx.fill();
           ctx.restore();
         }
+        ctx.restore();
       });
       ctx.restore();
     }
@@ -1440,10 +1505,22 @@
       const labelFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Inter", sans-serif';
       const titleFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Cinzel", serif';
 
+      const hasFocus = !!activatedNodeId;
+      const connectedToActivated = new Set();
+      if (hasFocus) {
+        connectedToActivated.add(activatedNodeId);
+        state.edges.forEach(ed => {
+          if (ed.from === activatedNodeId) connectedToActivated.add(ed.to);
+          if (ed.to === activatedNodeId) connectedToActivated.add(ed.from);
+        });
+      }
+
       state.nodes.forEach(node => {
         const isSelected = node.id === selectedNodeId;
         const isHovered = node.id === hoveredNodeId;
-        const pillar = PILLARS[node.pillar] || PILLARS.core;
+        const isActivated = node.id === activatedNodeId;
+        const isDimmed = hasFocus && !connectedToActivated.has(node.id);
+        const pillar = getNodeVisualPalette(node);
         const r = getNodeRadius(node);
         const lit = isNodeActiveOrLit(node);
         const dispLabel = node.tier === 0 ? '' : getNodeDisplayLabel(node);
@@ -1456,10 +1533,23 @@
           ctx.restore();
         }
 
+        ctx.save();
+        if (isDimmed) ctx.globalAlpha = 0.18;
+        if (isActivated) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(node.x, node.y, r + 15, 0, Math.PI * 2);
+          ctx.strokeStyle = pillar.color;
+          ctx.shadowColor = pillar.color;
+          ctx.shadowBlur = 22;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+
         if (node.tier === 0) {
-          drawAmethystCore(node.x, node.y, r, isSelected || isHovered);
+          drawAmethystCore(node.x, node.y, r, isSelected || isHovered || isActivated);
         } else if (node.tier === 1) {
-          drawTier1Gemstone(node, isSelected || isHovered);
+          drawTier1Gemstone(node, isSelected || isHovered || isActivated);
         } else if (node.tier === 2) {
           ctx.save();
           ctx.translate(node.x, node.y);
@@ -1540,6 +1630,7 @@
           }
           ctx.restore();
         }
+        ctx.restore();
       });
       ctx.restore();
     }
@@ -1595,13 +1686,154 @@
       }
     });
 
+    const hoverTooltip = document.getElementById('nodeHoverTooltip');
+    const hoverTooltipTitle = document.getElementById('hoverTooltipTitle');
+    const hoverTooltipNotes = document.getElementById('hoverTooltipNotes');
+    const nodeContextMenu = document.getElementById('nodeContextMenu');
+
+    function hideHoverTooltip() {
+      hoverTooltip.classList.remove('visible');
+    }
+
+    function updateHoverTooltip(node, sx, sy) {
+      if (!node || draggingNode || isPanning || nodeContextMenu.classList.contains('open')) {
+        hideHoverTooltip();
+        return;
+      }
+      const title = getNodeDisplayLabel(node) || 'MoT';
+      const notes = getNodeDisplayNotes(node).trim() || t().noNotesTooltip;
+      hoverTooltipTitle.textContent = title;
+      hoverTooltipNotes.textContent = notes;
+      hoverTooltip.classList.add('visible');
+
+      const pad = 14;
+      const rect = hoverTooltip.getBoundingClientRect();
+      let left = sx + pad;
+      let top = sy + pad;
+      if (left + rect.width > window.innerWidth - 10) left = sx - rect.width - pad;
+      if (top + rect.height > window.innerHeight - 10) top = sy - rect.height - pad;
+      if (left < 10) left = 10;
+      if (top < 10) top = 10;
+      hoverTooltip.style.left = left + 'px';
+      hoverTooltip.style.top = top + 'px';
+    }
+
+    function closeContextMenu() {
+      nodeContextMenu.classList.remove('open');
+      nodeContextMenu.innerHTML = '';
+    }
+
+    function openContextMenu(node, sx, sy) {
+      hideHoverTooltip();
+      const tr = t();
+      const isAct = activatedNodeId === node.id;
+      nodeContextMenu.innerHTML = '';
+
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'ctx-item' + (isAct ? ' active-state' : '');
+      actBtn.innerHTML = `<span>${isAct ? tr.ctxDeactivate : tr.ctxActivate}</span><span>✦</span>`;
+      actBtn.onclick = () => {
+        activatedNodeId = isAct ? null : node.id;
+        closeContextMenu();
+      };
+      nodeContextMenu.appendChild(actBtn);
+
+      const sep1 = document.createElement('div');
+      sep1.className = 'ctx-sep';
+      nodeContextMenu.appendChild(sep1);
+
+      const succBtn = document.createElement('button');
+      succBtn.type = 'button';
+      succBtn.className = 'ctx-item' + (node.outcome === 'success' ? ' success-state' : '');
+      succBtn.innerHTML = `<span>${tr.ctxSuccess}</span><span>●</span>`;
+      succBtn.onclick = () => {
+        pushUndoSnapshot();
+        node.outcome = node.outcome === 'success' ? null : 'success';
+        saveState();
+        closeContextMenu();
+      };
+      nodeContextMenu.appendChild(succBtn);
+
+      const failBtn = document.createElement('button');
+      failBtn.type = 'button';
+      failBtn.className = 'ctx-item' + (node.outcome === 'fail' ? ' fail-state' : '');
+      failBtn.innerHTML = `<span>${tr.ctxFail}</span><span>●</span>`;
+      failBtn.onclick = () => {
+        pushUndoSnapshot();
+        node.outcome = node.outcome === 'fail' ? null : 'fail';
+        saveState();
+        closeContextMenu();
+      };
+      nodeContextMenu.appendChild(failBtn);
+
+      const sep2 = document.createElement('div');
+      sep2.className = 'ctx-sep';
+      nodeContextMenu.appendChild(sep2);
+
+      const incBtn = document.createElement('button');
+      incBtn.type = 'button';
+      incBtn.className = 'ctx-item';
+      incBtn.innerHTML = `<span>${tr.ctxIncreaseSize}</span><span>+</span>`;
+      incBtn.onclick = () => {
+        pushUndoSnapshot();
+        const curr = typeof node.scale === 'number' ? node.scale : 1;
+        node.scale = Math.min(2.2, Number((curr + 0.15).toFixed(2)));
+        saveState();
+      };
+      nodeContextMenu.appendChild(incBtn);
+
+      const decBtn = document.createElement('button');
+      decBtn.type = 'button';
+      decBtn.className = 'ctx-item';
+      decBtn.innerHTML = `<span>${tr.ctxDecreaseSize}</span><span>−</span>`;
+      decBtn.onclick = () => {
+        pushUndoSnapshot();
+        const curr = typeof node.scale === 'number' ? node.scale : 1;
+        node.scale = Math.max(0.55, Number((curr - 0.15).toFixed(2)));
+        saveState();
+      };
+      nodeContextMenu.appendChild(decBtn);
+
+      nodeContextMenu.classList.add('open');
+      const rect = nodeContextMenu.getBoundingClientRect();
+      let left = sx;
+      let top = sy;
+      if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
+      if (top + rect.height > window.innerHeight - 10) top = window.innerHeight - rect.height - 10;
+      if (left < 10) left = 10;
+      if (top < 10) top = 10;
+      nodeContextMenu.style.left = left + 'px';
+      nodeContextMenu.style.top = top + 'px';
+    }
+
+    canvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const hit = findNodeAt(e.clientX, e.clientY);
+      if (hit) {
+        selectNode(hit.id);
+        openContextMenu(hit, e.clientX, e.clientY);
+      } else {
+        closeContextMenu();
+      }
+    });
+
+    window.addEventListener('mousedown', e => {
+      if (!nodeContextMenu.contains(e.target)) {
+        closeContextMenu();
+      }
+    });
+
     canvas.addEventListener('mousemove', e => {
       if (draggingNode) {
+        hideHoverTooltip();
         const w = screenToWorld(e.clientX, e.clientY);
         draggingNode.x = w.x; draggingNode.y = w.y;
         return;
       }
       if (isPanning) {
+        hideHoverTooltip();
         camera.x -= (e.clientX - panStart.x) / camera.zoom;
         camera.y -= (e.clientY - panStart.y) / camera.zoom;
         panStart = { x: e.clientX, y: e.clientY };
@@ -1610,6 +1842,11 @@
       const hit = findNodeAt(e.clientX, e.clientY);
       hoveredNodeId = hit ? hit.id : null;
       canvas.style.cursor = hit ? 'pointer' : 'grab';
+      if (hit) {
+        updateHoverTooltip(hit, e.clientX, e.clientY);
+      } else {
+        hideHoverTooltip();
+      }
     });
 
     window.addEventListener('mouseup', () => {
@@ -1642,6 +1879,7 @@
       const isEditingText = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
 
       if (e.key === 'Escape') {
+        closeContextMenu();
         cancelConnectMode();
         closeShapeModal();
         closeDeleteModal();
