@@ -1,1978 +1,1463 @@
+
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoT — Map Of Trials</title>
-  <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-void: #07080d;
-      --bg-panel: rgba(13, 15, 24, 0.92);
-      --border-gold: rgba(212, 175, 55, 0.35);
-      --border-gold-bright: rgba(240, 203, 88, 0.85);
-      --text-primary: #f3efe6;
-      --text-muted: #989eb3;
-      --gold: #e5be53;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { background: var(--bg-void); color: var(--text-primary); font-family: 'Inter', sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
-    body.lang-ar { font-family: 'Cairo', 'Inter', sans-serif; }
-    canvas#constellation { display: block; width: 100%; height: 100%; cursor: grab; }
-    canvas#constellation:active { cursor: grabbing; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MoT : Map Of Trials — v2.0</title>
+<style>
+  :root {
+    --bg: #07080f;
+    --panel: rgba(14, 17, 30, 0.92);
+    --panel-border: rgba(139, 92, 246, 0.28);
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #a855f7;
+    --accent-glow: rgba(168, 85, 247, 0.35);
+    --emerald: #10b981;
+    --ruby: #ef4444;
+    --sapphire: #3b82f6;
+    --gold: #f59e0b;
+    --danger: #dc2626;
+  }
 
-    /* Auth Gate Overlay */
-    .auth-gate { position: fixed; inset: 0; background: radial-gradient(circle at center, rgba(24, 15, 42, 0.92) 0%, rgba(7, 8, 13, 0.98) 100%); backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; z-index: 100; transition: opacity 0.3s ease; }
-    .auth-gate.hidden { display: none; }
-    .auth-card { width: 410px; max-width: 92vw; background: rgba(13, 15, 25, 0.96); border: 1px solid var(--border-gold-bright); border-radius: 16px; padding: 28px 26px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95), 0 0 40px rgba(168, 85, 247, 0.16); display: flex; flex-direction: column; gap: 18px; position: relative; }
-    .auth-lang-btn { position: absolute; top: 16px; inset-inline-end: 16px; }
-    .auth-emblem { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-    .auth-emblem h1 { font-family: 'Cinzel', serif; font-size: 24px; font-weight: 800; letter-spacing: 0.16em; color: var(--gold); }
-    .auth-emblem p { font-size: 11px; color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase; }
-    body.lang-ar .auth-emblem p { letter-spacing: 0.02em; font-size: 12.5px; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 4px; gap: 4px; }
-    .auth-tab { padding: 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); border-radius: 6px; cursor: pointer; transition: 0.18s; }
-    .auth-tab.active { background: rgba(168, 85, 247, 0.28); color: #f5ebff; border: 1px solid rgba(192, 132, 252, 0.5); }
-    .auth-form { display: flex; flex-direction: column; gap: 12px; }
-    .auth-error { font-size: 12px; color: #fca5a5; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); padding: 8px 10px; border-radius: 7px; display: none; }
-    .auth-error.visible { display: block; }
-    .auth-notice { font-size: 11.5px; color: #d8b4fe; background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.35); padding: 8px 10px; border-radius: 7px; line-height: 1.45; display: none; }
-    .auth-notice.visible { display: block; }
-    .saved-accounts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-    .account-chip { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(212, 175, 55, 0.3); color: var(--text-primary); cursor: pointer; transition: 0.15s; }
-    .account-chip:hover { border-color: var(--gold); background: rgba(212, 175, 55, 0.15); }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, Tahoma, Arial, sans-serif;
+  }
 
-    /* Top HUD */
-    .hud-top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 12px; }
-    .brand-card, .hud-controls, .legend-card { pointer-events: auto; background: var(--bg-panel); border: 1px solid var(--border-gold); border-radius: 10px; backdrop-filter: blur(12px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65); }
-    .brand-card { padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
-    .brand-gem { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.7)); }
-    .brand-title h1 { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 800; letter-spacing: 0.12em; color: var(--gold); }
-    .brand-title p { font-size: 11px; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
-    body.lang-ar .brand-title p { letter-spacing: 0.02em; font-size: 12px; }
+  #app-canvas {
+    display: block; width: 100vw; height: 100vh;
+    cursor: grab; touch-action: none;
+  }
+  #app-canvas:active { cursor: grabbing; }
 
-    .hud-controls { display: flex; align-items: center; gap: 7px; padding: 8px 12px; flex-wrap: wrap; }
-    .user-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(192, 132, 252, 0.45); color: #e9d5ff; font-size: 12px; font-weight: 600; }
-    .search-input { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px; padding: 6px 10px; color: var(--text-primary); font-family: inherit; font-size: 12px; width: 155px; outline: none; user-select: text; }
-    .search-input:focus { border-color: var(--gold); }
+  /* Top HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+  }
+  .hud-group {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    padding: 7px 12px; border-radius: 14px; pointer-events: auto;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  }
+  .brand-title {
+    font-weight: 800; font-size: 15px; letter-spacing: 0.4px;
+    background: linear-gradient(135deg, #e9d5ff, #a855f7, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .version-badge {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #e9d5ff; letter-spacing: 0.5px;
+  }
 
-    .btn { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.3); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; transition: 0.18s; display: inline-flex; align-items: center; gap: 5px; }
-    .btn:hover:not(:disabled) { background: rgba(212, 175, 55, 0.16); border-color: var(--gold); color: #fff; }
-    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn-icon { padding: 6px 9px; font-size: 13px; }
-    .btn-primary { background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(88, 28, 135, 0.55)); border-color: rgba(192, 132, 252, 0.65); color: #f5ebff; }
-    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, rgba(168, 85, 247, 0.55), rgba(107, 33, 168, 0.75)); border-color: #e9d5ff; }
-    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); border-color: #ef4444; color: #fff; }
-    .btn-lang { border-color: rgba(229, 190, 83, 0.55); color: var(--gold); font-weight: 600; }
+  button, .btn {
+    background: rgba(30, 41, 59, 0.75); color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    padding: 6px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s ease; display: inline-flex; align-items: center; gap: 5px;
+  }
+  button:hover:not(:disabled) {
+    background: rgba(168, 85, 247, 0.24); border-color: rgba(168, 85, 247, 0.6);
+    transform: translateY(-1px);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, #7e22ce, #9333ea);
+    border-color: #c084fc; color: #fff;
+  }
+  button.primary:hover { box-shadow: 0 0 16px var(--accent-glow); }
+  button.danger {
+    background: rgba(220, 38, 38, 0.2); border-color: rgba(248, 113, 113, 0.45); color: #fecaca;
+  }
+  button.danger:hover { background: rgba(220, 38, 38, 0.4); }
+  button.active-toggle {
+    background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; color: #fef3c7;
+  }
 
-    .hud-sep { width: 1px; height: 20px; background: rgba(212, 175, 55, 0.22); margin: 0 2px; }
+  input, textarea, select {
+    background: rgba(15, 23, 42, 0.9); color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    padding: 7px 10px; border-radius: 9px; font-size: 13px;
+    outline: none; user-select: text; -webkit-user-select: text;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25);
+  }
+  #search-input { width: 175px; }
 
-    /* Right / End Inspector Panel (RTL-aware) */
-    .inspector { position: fixed; top: 78px; inset-inline-end: 16px; bottom: 16px; width: 355px; background: var(--bg-panel); border: 1px solid var(--border-gold); border-radius: 12px; backdrop-filter: blur(16px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; z-index: 25; transform: translateX(390px); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden; }
-    body.lang-ar .inspector { transform: translateX(-390px); }
-    .inspector.open { transform: translateX(0) !important; }
-    .inspector-header { padding: 16px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .tier-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-    body.lang-ar .tier-badge { letter-spacing: 0.02em; font-size: 11px; }
-    .tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .inspector-title { font-family: 'Cinzel', 'Cairo', serif; font-size: 18px; font-weight: 700; color: #fff; }
-    .close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
-    .close-btn:hover { color: #fff; }
-    .inspector-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  /* Side Inspector */
+  #inspector {
+    position: fixed; top: 72px; right: 16px; width: 320px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 140px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px; padding: 16px; z-index: 25;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transform: translateX(360px); opacity: 0; pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+  body.rtl #inspector {
+    right: auto; left: 16px; transform: translateX(-360px);
+  }
+  #inspector.open {
+    transform: translateX(0) !important; opacity: 1; pointer-events: auto;
+  }
+  .insp-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .insp-badge {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; letter-spacing: 0.6px;
+  }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .field input, .field textarea, .field select { width: 100%; }
+  .field textarea { resize: vertical; min-height: 64px; }
 
-    .field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; display: block; }
-    body.lang-ar .field-label { letter-spacing: 0.01em; font-size: 12px; }
-    .text-input, .textarea-input, .select-input { width: 100%; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 7px; padding: 9px 11px; color: var(--text-primary); font-family: inherit; font-size: 13px; outline: none; user-select: text; }
-    .text-input:focus, .textarea-input:focus, .select-input:focus { border-color: var(--gold); }
-    .textarea-input { min-height: 70px; resize: vertical; }
+  .insp-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+  }
+  .insp-actions .full { grid-column: 1 / -1; }
 
-    .list-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
-    .list-card:hover { border-color: var(--gold); background: rgba(212, 175, 55, 0.08); }
+  /* Bottom HUD */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 20; gap: 10px;
+  }
+  .zoom-controls {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    padding: 6px 10px; border-radius: 12px; pointer-events: auto;
+  }
+  #zoom-label { font-size: 12px; font-weight: 700; min-width: 44px; text-align: center; color: #cbd5e1; }
 
-    /* Bottom Legend & Version Tag (RTL-aware) */
-    .hud-bottom { position: fixed; bottom: 16px; inset-inline-start: 16px; display: flex; align-items: center; z-index: 20; pointer-events: none; }
-    .legend-card { padding: 8px 14px; display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-muted); }
-    .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-symbol { color: var(--gold); font-weight: 700; font-size: 13px; }
+  #minimap-wrap {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 12px; padding: 5px; pointer-events: auto;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  }
+  #minimap { display: block; width: 145px; height: 105px; border-radius: 8px; cursor: crosshair; }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(4, 5, 10, 0.78); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 50; }
-    .modal-backdrop.open { display: flex; }
-    .modal-card { background: #0e101a; border: 1px solid var(--border-gold-bright); border-radius: 14px; width: 440px; max-width: 92vw; padding: 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; gap: 16px; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px; }
-    .modal-header h2 { font-family: 'Cinzel', 'Cairo', serif; font-size: 17px; color: var(--gold); letter-spacing: 0.06em; }
-    body.lang-ar .modal-header h2 { letter-spacing: 0; }
+  /* Toast & Backup Banner */
+  #toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(168, 85, 247, 0.55);
+    color: #f8fafc; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .archetype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .archetype-option { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9px; padding: 11px; cursor: pointer; transition: 0.16s; }
-    .archetype-option:hover { border-color: rgba(229, 190, 83, 0.5); }
-    .archetype-option.selected { border-color: var(--gold); background: rgba(229, 190, 83, 0.12); box-shadow: 0 0 16px rgba(229, 190, 83, 0.15); }
-    .archetype-title { font-size: 13px; font-weight: 600; color: var(--gold); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-    .archetype-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+  #backup-banner {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(120, 53, 15, 0.92); border: 1px solid #f59e0b;
+    color: #fef3c7; padding: 7px 14px; border-radius: 12px; font-size: 12.5px;
+    display: none; align-items: center; gap: 10px; z-index: 22;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  }
 
-    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-    .status-conquered { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
-    .status-active { background: rgba(229, 190, 83, 0.15); color: #fde68a; border: 1px solid rgba(229, 190, 83, 0.4); }
+  /* Auth Modal */
+  #auth-overlay {
+    position: fixed; inset: 0; background: rgba(4, 6, 14, 0.88);
+    backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px;
+  }
+  #auth-overlay.hidden { display: none; }
+  .auth-card {
+    width: 100%; max-width: 390px; background: #0e1222;
+    border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 20px;
+    padding: 26px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+  }
+  .auth-card h2 { font-size: 21px; margin-bottom: 6px; text-align: center; }
+  .auth-card p { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 18px; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .auth-tabs button.active { background: rgba(168, 85, 247, 0.3); border-color: #c084fc; }
+  .auth-error { color: #fca5a5; font-size: 12px; min-height: 18px; margin-bottom: 8px; text-align: center; }
 
-    .version-tag { position: fixed; bottom: 16px; inset-inline-end: 16px; font-family: 'Inter', monospace; font-size: 11px; letter-spacing: 0.08em; color: rgba(229, 190, 83, 0.48); pointer-events: none; z-index: 120; }
-    .banner-tip { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.75); color: #f3e8ff; padding: 8px 16px; border-radius: 999px; font-size: 12px; z-index: 40; display: none; backdrop-filter: blur(10px); }
-    .banner-tip.visible { display: block; }
-  </style>
+  @media (max-width: 700px) {
+    #search-input { width: 120px; }
+    #minimap-wrap { display: none; }
+    .hide-mobile { display: none; }
+  }
+</style>
 </head>
 <body>
-  <canvas id="constellation"></canvas>
 
-  <!-- Gate of Entry: Multi-Profile Login / Register -->
-  <div class="auth-gate" id="authGate">
-    <div class="auth-card">
-      <button type="button" class="btn btn-lang auth-lang-btn" id="authLangBtn">🌐 العربية</button>
+<canvas id="app-canvas"></canvas>
 
-      <div class="auth-emblem">
-        <svg width="52" height="52" viewBox="0 0 100 100" style="filter: drop-shadow(0 0 14px rgba(168,85,247,0.75));">
-          <polygon points="50,6 94,38 77,90 23,90 6,38" fill="#7e22ce" stroke="#e5be53" stroke-width="4.5"/>
-          <polygon points="50,15 72,82 15,41 85,41 28,82" fill="none" stroke="#f3e8ff" stroke-width="3"/>
-        </svg>
-        <h1>MoT</h1>
-        <p id="authSubtitle">Map Of Trials • Vault Gate</p>
-      </div>
-
-      <div class="auth-tabs">
-        <div class="auth-tab active" id="tabLogin">Enter Vault</div>
-        <div class="auth-tab" id="tabRegister">Forge Profile</div>
-      </div>
-
-      <div class="auth-notice" id="migrationNotice"></div>
-      <div class="auth-error" id="authError"></div>
-
-      <form class="auth-form" id="authForm">
-        <div>
-          <label class="field-label" id="lblUsername">Traveler Username</label>
-          <input type="text" id="authUsername" class="text-input" placeholder="Enter username..." autocomplete="username" required />
-        </div>
-        <div>
-          <label class="field-label" id="lblPassword">Passphrase</label>
-          <input type="password" id="authPassword" class="text-input" placeholder="Enter passphrase..." autocomplete="current-password" required />
-        </div>
-        <div id="confirmPassRow" style="display:none;">
-          <label class="field-label" id="lblConfirmPass">Confirm Passphrase</label>
-          <input type="password" id="authPasswordConfirm" class="text-input" placeholder="Repeat passphrase..." autocomplete="new-password" />
-        </div>
-        <button type="submit" class="btn btn-primary" id="authSubmitBtn" style="width:100%; justify-content:center; padding:10px; font-size:13px; margin-top:4px;">
-          Unlock Constellation
-        </button>
-      </form>
-
-      <div id="savedAccountsWrap" style="display:none; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
-        <label class="field-label" id="lblSavedAccounts" style="margin-bottom:6px;">Profiles on This Device</label>
-        <div class="saved-accounts" id="savedAccountsList"></div>
-      </div>
-    </div>
+<!-- Top Bar -->
+<div class="hud-top">
+  <div class="hud-group">
+    <span class="brand-title">MoT : Map Of Trials</span>
+    <span class="version-badge">mot-v2.0</span>
+    <span id="user-chip" style="font-size:12px;color:#cbd5e1;margin-inline-start:4px;"></span>
   </div>
 
-  <!-- Top HUD -->
-  <div class="hud-top">
-    <div class="brand-card">
-      <div class="brand-gem">
-        <svg width="24" height="24" viewBox="0 0 100 100">
-          <polygon points="50,6 94,38 77,90 23,90 6,38" fill="#7e22ce" stroke="#e5be53" stroke-width="5"/>
-          <polygon points="50,15 72,82 15,41 85,41 28,82" fill="none" stroke="#e9d5ff" stroke-width="3.5"/>
-        </svg>
-      </div>
-      <div class="brand-title">
-        <h1>MoT</h1>
-        <p id="brandSubtitle">Map Of Trials</p>
-      </div>
-    </div>
+  <div class="hud-group">
+    <input type="text" id="search-input" placeholder="Search trials... (Enter)" />
+    <button id="btn-undo" title="Ctrl+Z">↶ <span class="hide-mobile" data-i18n="undo">Undo</span></button>
+    <button id="btn-redo" title="Ctrl+Y">↷ <span class="hide-mobile" data-i18n="redo">Redo</span></button>
+    <button id="btn-layout" title="Auto-Arrange Branches">✦ <span class="hide-mobile" data-i18n="autoLayout">Auto-Layout</span></button>
+    <button id="btn-export-png" title="Export High-Res Image">🖼️ <span class="hide-mobile">PNG</span></button>
+    <button id="btn-export-json" title="Backup JSON">⬇ JSON</button>
+    <button id="btn-import-json" title="Restore JSON">⬆ JSON</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" />
+    <button id="btn-lang">AR / EN</button>
+    <button id="btn-logout" class="danger" title="Logout">⏻</button>
+  </div>
+</div>
 
-    <div class="hud-controls">
-      <div class="user-pill" title="Active Traveler Profile">◈ <span id="activeUserLabel">Guest</span></div>
-      <input type="text" id="searchInput" class="search-input" placeholder="Search nodes, trials..." />
+<!-- Backup Reminder Banner -->
+<div id="backup-banner">
+  <span id="backup-msg">You've made 15+ changes since your last backup.</span>
+  <button id="banner-save-btn" class="primary" style="padding:4px 10px;">Save JSON</button>
+  <button id="banner-dismiss-btn" style="padding:4px 8px;">✕</button>
+</div>
 
-      <div class="hud-sep"></div>
-      <button class="btn btn-icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
-      <button class="btn btn-icon" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
-      <button class="btn btn-danger btn-icon" id="hudDeleteBtn" title="Dissolve Selected Node (Delete)" disabled>🗑</button>
-      <div class="hud-sep"></div>
-
-      <button class="btn" id="resetViewBtn">⌖ Center</button>
-      <button class="btn" id="exportBtn">↓ Export</button>
-      <button class="btn" id="importBtn">↑ Import</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" />
-      <button class="btn btn-danger" id="resetDataBtn">↺ Reset</button>
-      <button class="btn btn-lang" id="hudLangBtn">🌐 العربية</button>
-      <button class="btn" id="logoutBtn">⏻ Switch User</button>
-    </div>
+<!-- Side Node Inspector -->
+<aside id="inspector">
+  <div class="insp-header">
+    <span id="insp-archetype-badge" class="insp-badge">TRIAL</span>
+    <button id="btn-close-insp" style="padding:4px 8px;">✕</button>
   </div>
 
-  <div class="banner-tip" id="connectBanner"></div>
-
-  <!-- Inspector -->
-  <aside class="inspector" id="inspector">
-    <div class="inspector-header">
-      <div>
-        <div class="tier-badge" id="inspTierBadge">
-          <span class="tier-dot" id="inspTierDot"></span>
-          <span id="inspTierText">TIER 1</span>
-        </div>
-        <div class="inspector-title" id="inspTitle">Node Title</div>
-      </div>
-      <button class="close-btn" id="closeInspectorBtn">✕</button>
-    </div>
-    <div class="inspector-body" id="inspectorBody"></div>
-  </aside>
-
-  <!-- Bottom Legend -->
-  <div class="hud-bottom">
-    <div class="legend-card" id="legendCard"></div>
+  <div class="field">
+    <label data-i18n="titleEn">Title (English)</label>
+    <input type="text" id="edit-title-en" />
+  </div>
+  <div class="field">
+    <label data-i18n="titleAr">العنوان (عربي)</label>
+    <input type="text" id="edit-title-ar" dir="rtl" />
+  </div>
+  <div class="field">
+    <label data-i18n="notes">Notes & Criteria</label>
+    <textarea id="edit-notes" placeholder="Success criteria, milestones, or details..."></textarea>
+  </div>
+  <div class="field" id="status-field">
+    <label data-i18n="status">Status</label>
+    <select id="edit-status">
+      <option value="active">Active / In Progress</option>
+      <option value="completed">Completed ★</option>
+      <option value="locked">Locked / Future</option>
+    </select>
   </div>
 
-  <div class="version-tag" id="versionTag">mot-v1.9</div>
+  <div class="insp-actions">
+    <button id="btn-add-child" class="primary full">+ <span data-i18n="addTrial">Branch Sub-Trial</span></button>
+    <button id="btn-connect-mode">🔗 <span data-i18n="connect">Link / Merge</span></button>
+    <button id="btn-focus-node">◎ <span data-i18n="center">Center</span></button>
+    <button id="btn-delete-node" class="danger full">🗑 <span data-i18n="delete">Delete Branch</span></button>
+  </div>
+</aside>
 
-  <!-- Manifest Shape Modal -->
-  <div class="modal-backdrop" id="shapeModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="shapeModalTitle">Manifest Node under Sub-Node</h2>
-        <button class="close-btn" id="closeShapeModal">✕</button>
-      </div>
-      <div>
-        <label class="field-label" id="lblChooseArchetype">Choose Shape Archetype</label>
-        <div class="archetype-grid" id="archetypeGrid">
-          <div class="archetype-option selected" data-shape="path">
-            <div class="archetype-title" id="archPathTitle">✦ Path</div>
-            <div class="archetype-desc" id="archPathDesc">Four-pointed star (astroid) marking a directional trajectory or discipline.</div>
-          </div>
-          <div class="archetype-option" data-shape="goal">
-            <div class="archetype-title" id="archGoalTitle">◎ Goal</div>
-            <div class="archetype-desc" id="archGoalDesc">Concentric circles representing a bounded target or milestone.</div>
-          </div>
-          <div class="archetype-option" data-shape="skill">
-            <div class="archetype-title" id="archSkillTitle">✚ Skill</div>
-            <div class="archetype-desc" id="archSkillDesc">Plus cross denoting an active capability honed through practice.</div>
-          </div>
-          <div class="archetype-option" data-shape="trial">
-            <div class="archetype-title" id="archTrialTitle">◈ Trial</div>
-            <div class="archetype-desc" id="archTrialDesc">Kite silhouette signifying a direct test or challenge to overcome.</div>
-          </div>
-        </div>
-      </div>
-      <div>
-        <label class="field-label" id="lblShapeName">Name</label>
-        <input type="text" id="newShapeName" class="text-input" placeholder="e.g., Stoic Equanimity, Full Stack Mastery..." />
-      </div>
-      <div>
-        <label class="field-label" id="lblShapeNotes">Vision & Notes (Optional)</label>
-        <textarea id="newShapeNotes" class="textarea-input" placeholder="Define what mastery or completion looks like..."></textarea>
-      </div>
-      <div class="modal-actions">
-        <button class="btn" id="cancelShapeBtn">Cancel</button>
-        <button class="btn btn-primary" id="confirmShapeBtn">Manifest Shape</button>
-      </div>
-    </div>
+<!-- Bottom Bar -->
+<div class="hud-bottom">
+  <div class="zoom-controls">
+    <button id="btn-zoom-out">−</button>
+    <span id="zoom-label">100%</span>
+    <button id="btn-zoom-in">+</button>
+    <button id="btn-reset-view" data-i18n="reset">Reset</button>
   </div>
 
-  <!-- Recursive Cascade Delete Confirmation Modal -->
-  <div class="modal-backdrop" id="deleteConfirmModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="delModalTitle" style="color:#fca5a5;">Dissolve Node & Branches?</h2>
-        <button class="close-btn" id="closeDelModal">✕</button>
-      </div>
-      <p id="delModalMessage" style="font-size:13px; color:var(--text-primary); line-height:1.55;"></p>
-      <div id="delBranchListWrap" style="background:rgba(239, 68, 68, 0.08); border:1px solid rgba(239, 68, 68, 0.3); border-radius:8px; padding:10px 12px; max-height:150px; overflow-y:auto;">
-        <div id="delBranchList" style="font-size:12px; color:#fca5a5; display:flex; flex-direction:column; gap:4px;"></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn" id="cancelDelBtn">Cancel</button>
-        <button class="btn btn-danger" id="confirmDelBtn">✕ Dissolve All</button>
-      </div>
-    </div>
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="290" height="210"></canvas>
   </div>
+</div>
 
-  <script>
-    const ACCOUNTS_KEY = 'mot_accounts_registry_v1';
-    const SESSION_KEY = 'mot_active_session_v1';
-    const LANG_KEY = 'mot_ui_lang_v1';
-    const USER_DATA_PREFIX = 'mot_user_map_';
-    const LEGACY_KEYS = [
-      'mot_constellation_data',
-      'mot_map_of_trials_v2', 'mot_map_of_trials_v1',
-      'order_constellation_v1', 'order_constellation_data',
-      'order_tri_path_v1', 'order_skill_tree_v1'
+<div id="toast"></div>
+
+<!-- Auth Overlay -->
+<div id="auth-overlay">
+  <div class="auth-card">
+    <h2 class="brand-title" style="font-size:24px;">MoT : Map Of Trials</h2>
+    <p id="auth-subtitle">Constellation Personal Growth & Trial Tracker • mot-v2.0</p>
+    <div class="auth-tabs">
+      <button id="tab-login" class="active">Login</button>
+      <button id="tab-register">Create Account</button>
+    </div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="auth-user" autocomplete="username" placeholder="Enter username..." />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="auth-pass" autocomplete="current-password" placeholder="••••••••" />
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <button id="auth-submit" class="primary" style="width:100%;justify-content:center;padding:10px;">Enter Constellation</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== I18N DICTIONARY ==================== */
+  const I18N = {
+    en: {
+      undo: 'Undo', redo: 'Redo', autoLayout: 'Auto-Layout', reset: 'Reset',
+      titleEn: 'Title (English)', titleAr: 'Title (Arabic)', notes: 'Notes & Criteria',
+      status: 'Status', addTrial: 'Branch Sub-Trial', connect: 'Link / Merge',
+      center: 'Center', delete: 'Delete Branch',
+      searchPlaceholder: 'Search trials... (Enter)',
+      backupMsg: '15+ edits since last backup. Export JSON to keep your map safe.',
+      toastSaved: 'Progress saved', toastCycle: 'Blocked: Linking these would create a circular loop!',
+      toastConnected: 'Nodes linked successfully', toastDisconnected: 'Link removed',
+      toastSelectTarget: 'Click another node to link/unlink (Esc to cancel)',
+      toastLayout: 'Branches arranged cleanly', toastPng: 'High-res PNG exported!',
+      toastNoMatch: 'No matching trial found', toastProtected: 'Core & primary paths cannot be deleted',
+      confirmDelete: 'Delete this node and all its branching sub-trials?'
+    },
+    ar: {
+      undo: 'تراجع', redo: 'إعادة', autoLayout: 'تنظيم تلقائي', reset: 'توسيط',
+      titleEn: 'العنوان (إنجليزي)', titleAr: 'العنوان (عربي)', notes: 'الملاحظات ومعايير الإنجاز',
+      status: 'الحالة', addTrial: 'تفريع اختبار جديد', connect: 'ربط / دمج',
+      center: 'تركيز', delete: 'حذف الفرع',
+      searchPlaceholder: 'ابحث في الاختبارات... (Enter)',
+      backupMsg: 'أجريت أكثر من 15 تعديلاً. يُنصح بحفظ نسخة احتياطية JSON.',
+      toastSaved: 'تم الحفظ', toastCycle: 'ممنوع: هذا الربط سيصنع حلقة مغلقة لا نهائية!',
+      toastConnected: 'تم ربط العقدتين بنجاح', toastDisconnected: 'تم فك الارتباط',
+      toastSelectTarget: 'اضغط على عقدة أخرى للربط أو الفصل (Esc للإلغاء)',
+      toastLayout: 'تم تنظيم الفروع شعاعياً بنجاح', toastPng: 'تم تصدير الخريطة كصورة عالية الدقة!',
+      toastNoMatch: 'لم يتم العثور على نتائج مطابقة', toastProtected: 'لا يمكن حذف النواة أو المسارات الأساسية',
+      confirmDelete: 'هل تريد حذف هذه العقدة وجميع الاختبارات المتفرعة منها؟'
+    }
+  };
+
+  /* ==================== ARCHETYPES & PALETTE ==================== */
+  const PALETTE = {
+    core: { fill: '#7e22ce', stroke: '#e9d5ff', glow: 'rgba(168, 85, 247, 0.7)' },
+    health: { fill: '#059669', stroke: '#6ee7b7', glow: 'rgba(16, 185, 129, 0.55)' },
+    authority: { fill: '#dc2626', stroke: '#fca5a5', glow: 'rgba(239, 68, 68, 0.55)' },
+    knowledge: { fill: '#2563eb', stroke: '#93c5fd', glow: 'rgba(59, 130, 246, 0.55)' },
+    completed: { fill: '#d97706', stroke: '#fde68a', glow: 'rgba(245, 158, 11, 0.65)' }
+  };
+
+  /* ==================== DEFAULT CONSTELLATION ==================== */
+  function createDefaultMap() {
+    const nodes = [
+      // Tier 0: Amethyst Core
+      { id: 'core', tier: 0, archetype: 'PATH', domain: 'core', x: 0, y: 0, titleEn: 'Self Mastery', titleAr: 'إتقان الذات', notes: 'Central Amethyst Pentagon Core', status: 'active' },
+
+      // Tier 1: Three Main Gemstone Paths
+      { id: 'p_health', tier: 1, archetype: 'PATH', domain: 'health', x: 0, y: -230, titleEn: 'Health', titleAr: 'الصحة', notes: 'Emerald-Green Path of Vitality', status: 'active' },
+      { id: 'p_auth', tier: 1, archetype: 'PATH', domain: 'authority', x: 205, y: 125, titleEn: 'Authority', titleAr: 'السلطة والتأثير', notes: 'Red Ruby Path of Leadership & Resources', status: 'active' },
+      { id: 'p_know', tier: 1, archetype: 'PATH', domain: 'knowledge', x: -205, y: 125, titleEn: 'Knowledge', titleAr: 'المعرفة', notes: 'Blue Sapphire Path of Wisdom & Craft', status: 'active' },
+
+      // Tier 2: Nine Sub-Nodes (Goals)
+      { id: 'g_h1', tier: 2, archetype: 'GOAL', domain: 'health', x: -130, y: -380, titleEn: 'Strength', titleAr: 'القوة البدنية', notes: '', status: 'active' },
+      { id: 'g_h2', tier: 2, archetype: 'GOAL', domain: 'health', x: 0, y: -420, titleEn: 'Endurance', titleAr: 'التحمل', notes: '', status: 'active' },
+      { id: 'g_h3', tier: 2, archetype: 'GOAL', domain: 'health', x: 130, y: -380, titleEn: 'Recovery', titleAr: 'الاستشفاء', notes: '', status: 'active' },
+
+      { id: 'g_a1', tier: 2, archetype: 'GOAL', domain: 'authority', x: 375, y: 35, titleEn: 'Leadership', titleAr: 'القيادة', notes: '', status: 'active' },
+      { id: 'g_a2', tier: 2, archetype: 'GOAL', domain: 'authority', x: 395, y: 185, titleEn: 'Wealth', titleAr: 'الثروة', notes: '', status: 'active' },
+      { id: 'g_a3', tier: 2, archetype: 'GOAL', domain: 'authority', x: 280, y: 310, titleEn: 'Discipline', titleAr: 'الانضباط', notes: '', status: 'active' },
+
+      { id: 'g_k1', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -375, y: 35, titleEn: 'Strategy', titleAr: 'الاستراتيجية', notes: '', status: 'active' },
+      { id: 'g_k2', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -395, y: 185, titleEn: 'Engineering', titleAr: 'الهندسة والبناء', notes: '', status: 'active' },
+      { id: 'g_k3', tier: 2, archetype: 'GOAL', domain: 'knowledge', x: -280, y: 310, titleEn: 'Mindfulness', titleAr: 'الصفاء الذهني', notes: '', status: 'active' }
     ];
 
-    let currentLang = localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en';
+    const edges = [
+      { from: 'core', to: 'p_health' }, { from: 'core', to: 'p_auth' }, { from: 'core', to: 'p_know' },
+      { from: 'p_health', to: 'g_h1' }, { from: 'p_health', to: 'g_h2' }, { from: 'p_health', to: 'g_h3' },
+      { from: 'p_auth', to: 'g_a1' }, { from: 'p_auth', to: 'g_a2' }, { from: 'p_auth', to: 'g_a3' },
+      { from: 'p_know', to: 'g_k1' }, { from: 'p_know', to: 'g_k2' }, { from: 'p_know', to: 'g_k3' }
+    ];
 
-    const I18N = {
-      en: {
-        langToggle: '🌐 العربية',
-        brandSubtitle: 'Map Of Trials',
-        authSubtitle: 'Map Of Trials • Vault Gate',
-        tabLogin: 'Enter Vault',
-        tabRegister: 'Forge Profile',
-        migrationNotice: 'Existing constellation data detected on this browser — it will be bound automatically to the first profile you forge!',
-        lblUsername: 'Traveler Username',
-        phUsername: 'Enter username...',
-        lblPassword: 'Passphrase',
-        phPassword: 'Enter passphrase...',
-        lblConfirmPass: 'Confirm Passphrase',
-        phConfirmPass: 'Repeat passphrase...',
-        btnUnlock: 'Unlock Constellation',
-        btnForge: 'Forge Profile & Enter',
-        lblSavedAccounts: 'Profiles on This Device',
-        errUserLen: 'Username must be at least 2 characters.',
-        errPassLen: 'Passphrase must be at least 3 characters.',
-        errUserExists: 'That Traveler username already exists. Switch to "Enter Vault" to log in.',
-        errPassMismatch: 'Passphrases do not match.',
-        errUserNotFound: 'Profile not found. Switch to "Forge Profile" to create it.',
-        errWrongPass: 'Incorrect passphrase.',
-        phSearch: 'Search nodes, trials...',
-        tipUndo: 'Undo (Ctrl+Z)',
-        tipRedo: 'Redo (Ctrl+Shift+Z)',
-        tipDelete: 'Dissolve Selected Node (Delete)',
-        btnCenter: '⌖ Center',
-        btnExport: '↓ Export',
-        btnImport: '↑ Import',
-        btnReset: '↺ Reset',
-        btnLogout: '⏻ Switch User',
-        connectBanner: 'Click another Trial, Shape, or Gemstone Fragment node to forge a connection — or press ESC to cancel.',
-        legendHtml: `
-          <div class="legend-item"><span class="legend-symbol">✦</span> Path (Astroid)</div>
-          <div class="legend-item"><span class="legend-symbol">◎</span> Goal (Concentric)</div>
-          <div class="legend-item"><span class="legend-symbol">✚</span> Skill (Plus)</div>
-          <div class="legend-item"><span class="legend-symbol">◈</span> Trial (Kite)</div>
-          <div style="opacity:0.4">|</div>
-          <div>Scroll to Zoom • Drag Canvas or Custom Nodes • Ctrl+Z Undo</div>`,
-        modalTitlePrefix: 'Manifest Node under',
-        lblChooseArchetype: 'Choose Shape Archetype',
-        archPathTitle: '✦ Path',
-        archPathDesc: 'Four-pointed star (astroid) marking a directional trajectory or discipline.',
-        archGoalTitle: '◎ Goal',
-        archGoalDesc: 'Concentric circles representing a bounded target or milestone.',
-        archSkillTitle: '✚ Skill',
-        archSkillDesc: 'Plus cross denoting an active capability honed through practice.',
-        archTrialTitle: '◈ Trial',
-        archTrialDesc: 'Kite silhouette signifying a direct test or challenge to overcome.',
-        lblShapeName: 'Name',
-        phShapeName: 'e.g., Stoic Equanimity, Full Stack Mastery...',
-        lblShapeNotes: 'Vision & Notes (Optional)',
-        phShapeNotes: 'Define what mastery or completion looks like...',
-        btnCancel: 'Cancel',
-        btnConfirmShape: 'Manifest Shape',
-        delModalTitle: 'Dissolve Prior Node & Branches?',
-        delModalMsg: (name, count) => `"${name}" has ${count} downstream node${count > 1 ? 's' : ''} branching from it. Deleting this prior node will automatically dissolve all connected branches below it:`,
-        btnConfirmDelAll: (total) => `✕ Dissolve All (${total})`,
-        coreTitle: 'Amethyst Core',
-        coreDesc: 'The central Amethyst Pentagon & Pentagram — anchor of equilibrium across Health, Authority, and Knowledge.',
-        tier0Badge: 'CORE • AMETHYST PENTAGRAM',
-        tier1Badge: (gem) => `TIER 1 • ${gem.toUpperCase()} PILLAR`,
-        tier2Badge: (role) => `TIER 2 • ${role.toUpperCase()}`,
-        tier3Badge: (shape) => `TIER 3 • ${shape.toUpperCase()}`,
-        tier4Badge: 'TIER 4 • TRIAL NODE',
-        tier5Badge: (gem) => `APEX • ${gem.toUpperCase()} FRAGMENT`,
-        statShapes: 'Manifested Shapes',
-        statTrials: 'Trials Conquered',
-        statFragments: 'Gemstone Fragments Ignited',
-        lblTriSubNodes: 'Tri-Sub-Nodes (Internal / Link / External)',
-        btnManifestShape: '+ Manifest New Shape (Path / Goal / Skill / Trial)',
-        lblActiveShapes: (n) => `Active Shapes (${n})`,
-        emptyShapes: 'No shapes manifested yet. Click above to create one cleanly.',
-        statusLit: '✦ Conquered / Lit',
-        statusDormant: '○ Unconquered / Dormant',
-        lblTitle: 'Title',
-        lblShapeArchetype: 'Shape Archetype',
-        optPath: '✦ Path (Four-Pointed Star)',
-        optGoal: '◎ Goal (Concentric Circles)',
-        optSkill: '✚ Skill (Plus)',
-        optTrial: '◈ Trial (Kite)',
-        lblNotesCriteria: 'Notes & Criteria',
-        btnMarkUnconquered: '↺ Mark as Unconquered',
-        btnMarkConquered: '✓ Mark as Conquered',
-        lblTrialActions: 'Path of Trials Actions',
-        btnBranchTrial: '+ Branch New Trial Step',
-        btnBranchFragment: '⬡ Crown with Gemstone Fragment',
-        btnMergeNode: '⑂ Connect / Merge into Another Node',
-        lblIncoming: (n) => `Incoming Paths (${n})`,
-        lblOutgoing: (n) => `Outgoing Paths (${n})`,
-        btnSever: 'Sever',
-        btnDissolve: '✕ Dissolve Node',
-        newTrialDefault: 'New Trial Step',
-        newFragmentDefault: (gem) => `${gem} Fragment`,
-        alertInvalidJson: 'Invalid JSON file.',
-        confirmReset: (u) => `Reset ${u}'s Map Of Trials to the clean core constellation?`,
-        pillars: {
-          health: { label: 'HEALTH', gem: 'Emerald', desc: 'Emerald Pillar — Vitality, resilience, and inner alignment.' },
-          authority: { label: 'AUTHORITY', gem: 'Ruby', desc: 'Ruby Pillar — Sovereignty, resources, and worldly influence.' },
-          knowledge: { label: 'KNOWLEDGE', gem: 'Sapphire', desc: 'Sapphire Pillar — Understanding of self, systems, and the physical cosmos.' }
-        },
-        roles: { Internal: 'Internal', Link: 'Link', External: 'External' },
-        subs: {
-          health_spiritual: { label: 'Spiritual', desc: 'Inner stillness, meaning, and spiritual clarity.' },
-          health_mental: { label: 'Mental', desc: 'Cognitive focus, emotional regulation, and mind-body link.' },
-          health_physical: { label: 'Physical', desc: 'Strength, endurance, nutrition, and somatic vitality.' },
-          auth_persona: { label: 'Persona', desc: 'Character, presence, discipline, and self-command.' },
-          auth_money: { label: 'Money', desc: 'Capital, value creation, and leverage bridging inner craft to outer reach.' },
-          auth_network: { label: 'Network', desc: 'Alliances, reputation, leadership, and social reach.' },
-          know_humanities: { label: 'Humanities', desc: 'Philosophy, history, language, and human nature.' },
-          know_academia: { label: 'Academia', desc: 'Structured inquiry, research methodology, and formal synthesis.' },
-          know_naturals: { label: 'Naturals', desc: 'Physics, biology, mathematics, and laws of the physical world.' }
-        },
-        shapes: { path: 'Path', goal: 'Goal', skill: 'Skill', trial: 'Trial' }
-      },
-      ar: {
-        langToggle: '🌐 English',
-        brandSubtitle: 'خريطة الاختبارات',
-        authSubtitle: 'خريطة الاختبارات • بوابة الخزينة',
-        tabLogin: 'دخول الخزينة',
-        tabRegister: 'إنشاء ملف جديد',
-        migrationNotice: 'تم العثور على بيانات خريطة سابقة على هذا المتصفح — سيتم ربطها تلقائياً بأول ملف تقوم بإنشائه!',
-        lblUsername: 'اسم المستخدم',
-        phUsername: 'أدخل اسم المستخدم...',
-        lblPassword: 'كلمة المرور',
-        phPassword: 'أدخل كلمة المرور...',
-        lblConfirmPass: 'تأكيد كلمة المرور',
-        phConfirmPass: 'أعد إدخال كلمة المرور...',
-        btnUnlock: 'فتح الخريطة',
-        btnForge: 'إنشاء الملف والدخول',
-        lblSavedAccounts: 'الملفات المحفوظة على هذا الجهاز',
-        errUserLen: 'يجب أن يتكون اسم المستخدم من حرفين على الأقل.',
-        errPassLen: 'يجب أن تتكون كلمة المرور من 3 أحرف على الأقل.',
-        errUserExists: 'اسم المستخدم موجود بالفعل. انتقل إلى "دخول الخزينة" لتسجيل الدخول.',
-        errPassMismatch: 'كلمتا المرور غير متطابقتين.',
-        errUserNotFound: 'الملف غير موجود. انتقل إلى "إنشاء ملف جديد" لإنشائه.',
-        errWrongPass: 'كلمة المرور غير صحيحة.',
-        phSearch: 'ابحث في العقد والاختبارات...',
-        tipUndo: 'تراجع (Ctrl+Z)',
-        tipRedo: 'إعادة (Ctrl+Shift+Z)',
-        tipDelete: 'حذف العقدة المحددة (Delete)',
-        btnCenter: '⌖ توسيط',
-        btnExport: '↓ تصدير',
-        btnImport: '↑ استيراد',
-        btnReset: '↺ إعادة ضبط',
-        btnLogout: '⏻ تبديل المستخدم',
-        connectBanner: 'انقر على اختبار أو شكل أو شظية جوهرة أخرى لربط المسار — أو اضغط ESC للإلغاء.',
-        legendHtml: `
-          <div class="legend-item"><span class="legend-symbol">✦</span> مسار (نجمة رباعية)</div>
-          <div class="legend-item"><span class="legend-symbol">◎</span> هدف (دوائر متحدة)</div>
-          <div class="legend-item"><span class="legend-symbol">✚</span> مهارة (علامة زائد)</div>
-          <div class="legend-item"><span class="legend-symbol">◈</span> اختبار (طائرة ورقية)</div>
-          <div style="opacity:0.4">|</div>
-          <div>مرر للتكبير • اسحب الخريطة أو العقد • Ctrl+Z للتراجع</div>`,
-        modalTitlePrefix: 'إنشاء عقدة تحت',
-        lblChooseArchetype: 'اختر نمط الشكل',
-        archPathTitle: '✦ مسار (Path)',
-        archPathDesc: 'نجمة رباعية تمثل توجهاً مستمراً أو مسار انضباط.',
-        archGoalTitle: '◎ هدف (Goal)',
-        archGoalDesc: 'دائرتان متحدتان تمثلان هدفاً محدداً أو إنجازاً واضحاً.',
-        archSkillTitle: '✚ مهارة (Skill)',
-        archSkillDesc: 'علامة زائد ترمز لقدرة مكتسبة تُصقل بالممارسة.',
-        archTrialTitle: '◈ اختبار (Trial)',
-        archTrialDesc: 'شكل طائرة ورقية يمثل تحدياً أو اختباراً مباشراً لتجاوزه.',
-        lblShapeName: 'الاسم',
-        phShapeName: 'مثال: الاتزان النفسي، إتقان البرمجة...',
-        lblShapeNotes: 'الرؤية والملاحظات (اختياري)',
-        phShapeNotes: 'حدد معايير الإتقان أو الإتمام...',
-        btnCancel: 'إلغاء',
-        btnConfirmShape: 'إنشاء الشكل',
-        delModalTitle: 'حذف العقدة وتفريعاتها؟',
-        delModalMsg: (name, count) => `العقدة "${name}" يتفرع منها ${count} ${count === 1 ? 'عقدة تابعة' : 'عقد تابعة'}. حذف هذه العقدة السابقة سيؤدي تلقائياً إلى حذف جميع الفروع المتصلة بها أدناه:`,
-        btnConfirmDelAll: (total) => `✕ حذف الكل (${total})`,
-        coreTitle: 'نواة الجمشت (النظام)',
-        coreDesc: 'خماسي ونجمة الجمشت المركزية — محور التوازن بين الصحة والسلطة والمعرفة.',
-        tier0Badge: 'النواة • خماسي الجمشت',
-        tier1Badge: (gem) => `المستوى ١ • ركيزة ${gem}`,
-        tier2Badge: (role) => `المستوى ٢ • ${role}`,
-        tier3Badge: (shape) => `المستوى ٣ • ${shape}`,
-        tier4Badge: 'المستوى ٤ • عقدة اختبار',
-        tier5Badge: (gem) => `الذروة • شظية ${gem}`,
-        statShapes: 'الأشكال المُنشأة',
-        statTrials: 'الاختبارات المُنجزة',
-        statFragments: 'شظايا الجواهر المضيئة',
-        lblTriSubNodes: 'العقد الفرعية الثلاث (داخلي / رابط / خارجي)',
-        btnManifestShape: '+ إنشاء شكل جديد (مسار / هدف / مهارة / اختبار)',
-        lblActiveShapes: (n) => `الأشكال النشطة (${n})`,
-        emptyShapes: 'لا توجد أشكال بعد. اضغط أعلاه لإنشاء شكل جديد.',
-        statusLit: '✦ مُنجز / مُضاء',
-        statusDormant: '○ قيد السعي / خامل',
-        lblTitle: 'العنوان',
-        lblShapeArchetype: 'نمط الشكل',
-        optPath: '✦ مسار (نجمة رباعية)',
-        optGoal: '◎ هدف (دوائر متحدة)',
-        optSkill: '✚ مهارة (علامة زائد)',
-        optTrial: '◈ اختبار (طائرة ورقية)',
-        lblNotesCriteria: 'الملاحظات والمعايير',
-        btnMarkUnconquered: '↺ إعادة كغير مُنجز',
-        btnMarkConquered: '✓ تحديد كمُنجز',
-        lblTrialActions: 'إجراءات مسار الاختبارات',
-        btnBranchTrial: '+ تفريع خطوة اختبار جديدة',
-        btnBranchFragment: '⬡ تتويج بشظية جوهرة',
-        btnMergeNode: '⑂ ربط / دمج مع عقدة أخرى',
-        lblIncoming: (n) => `المسارات الواردة (${n})`,
-        lblOutgoing: (n) => `المسارات الصادرة (${n})`,
-        btnSever: 'فصل',
-        btnDissolve: '✕ حذف العقدة',
-        newTrialDefault: 'خطوة اختبار جديدة',
-        newFragmentDefault: (gem) => `شظية ${gem}`,
-        alertInvalidJson: 'ملف JSON غير صالح.',
-        confirmReset: (u) => `هل تريد إعادة ضبط خريطة "${u}" إلى البنية الأساسية النظيفة؟`,
-        pillars: {
-          health: { label: 'الصحة', gem: 'الزمرد', desc: 'ركيزة الزمرد — الحيوية والمرونة والتوازن الداخلي.' },
-          authority: { label: 'السلطة', gem: 'الياقوت', desc: 'ركيزة الياقوت — السيادة والموارد والتأثير في العالم.' },
-          knowledge: { label: 'المعرفة', gem: 'الزفير', desc: 'ركيزة الزفير — فهم الذات والأنظمة والعالم المادي.' }
-        },
-        roles: { Internal: 'داخلي', Link: 'رابط', External: 'خارجي' },
-        subs: {
-          health_spiritual: { label: 'الروحي', desc: 'الصفاء الداخلي والمعنى والوضوح الروحي.' },
-          health_mental: { label: 'الذهني', desc: 'التركيز الإدراكي والتنظيم العاطفي والرابط بين الروح والجسد.' },
-          health_physical: { label: 'الجسدي', desc: 'القوة والتحمل والتغذية والحيوية البدنية.' },
-          auth_persona: { label: 'الشخصية', desc: 'الهيبة والانضباط وحضور الذات.' },
-          auth_money: { label: 'المال', desc: 'رأس المال وصناعة القيمة والرافعة التي تربط الذات بالعالم.' },
-          auth_network: { label: 'العلاقات', desc: 'التحالفات والسمعة والقيادة والانتشار الاجتماعي.' },
-          know_humanities: { label: 'الإنسانيات', desc: 'الفلسفة والتاريخ واللغة والطبيعة البشرية.' },
-          know_academia: { label: 'الأكاديميا', desc: 'البحث المنهجي والتحليل المنظم والتركيب المعرفي.' },
-          know_naturals: { label: 'الطبيعيات', desc: 'الفيزياء والأحياء والرياضيات وقوانين العالم المادي.' }
-        },
-        shapes: { path: 'مسار', goal: 'هدف', skill: 'مهارة', trial: 'اختبار' }
-      }
-    };
+    return { nodes, edges };
+  }
 
-    function t() { return I18N[currentLang]; }
+  /* ==================== APPLICATION STATE ==================== */
+  const state = {
+    lang: localStorage.getItem('mot_lang') || 'en',
+    currentUser: null,
+    nodes: [],
+    edges: [],
+    undoStack: [],
+    redoStack: [],
+    editsSinceBackup: 0,
 
-    function getNodeDisplayLabel(node) {
-      if (node.tier === 0) return t().coreTitle;
-      if (node.tier === 1 && t().pillars[node.id]) return t().pillars[node.id].label;
-      if (node.tier === 2 && t().subs[node.id]) return t().subs[node.id].label;
-      return node.label;
-    }
+    // Camera & Smooth Lerp
+    cam: { x: 0, y: 0, zoom: 0.92, targetX: 0, targetY: 0, targetZoom: 0.92 },
 
-    function getNodeDisplayNotes(node) {
-      if (node.tier === 0) return t().coreDesc;
-      if (node.tier === 1 && t().pillars[node.id]) return t().pillars[node.id].desc;
-      if (node.tier === 2 && t().subs[node.id]) return t().subs[node.id].desc;
-      return node.notes || '';
-    }
+    // Interaction
+    selectedId: null,
+    hoveredId: null,
+    draggingId: null,
+    isPanning: false,
+    connectSourceId: null,
+    searchQuery: '',
+    lastPointer: { x: 0, y: 0 },
+    pointers: new Map(),
+    initialPinchDist: null,
+    initialPinchZoom: 1,
 
-    function getRoleDisplay(role) { return t().roles[role] || role; }
-    function getPillarGemDisplay(pillarKey) { return t().pillars[pillarKey]?.gem || pillarKey; }
+    // Visual Effects & Render Loop
+    shockwaves: [],
+    stars: [],
+    needsRender: true
+  };
 
-    function applyLanguage(lang) {
-      currentLang = lang;
-      localStorage.setItem(LANG_KEY, lang);
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      document.body.classList.toggle('lang-ar', lang === 'ar');
+  /* ==================== STORAGE & AUTH ==================== */
+  async function hashPassword(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
 
-      const tr = t();
-      document.getElementById('authLangBtn').textContent = tr.langToggle;
-      document.getElementById('hudLangBtn').textContent = tr.langToggle;
-      document.getElementById('brandSubtitle').textContent = tr.brandSubtitle;
-      document.getElementById('authSubtitle').textContent = tr.authSubtitle;
-      document.getElementById('tabLogin').textContent = tr.tabLogin;
-      document.getElementById('tabRegister').textContent = tr.tabRegister;
-      document.getElementById('migrationNotice').textContent = tr.migrationNotice;
-      document.getElementById('lblUsername').textContent = tr.lblUsername;
-      document.getElementById('authUsername').placeholder = tr.phUsername;
-      document.getElementById('lblPassword').textContent = tr.lblPassword;
-      document.getElementById('authPassword').placeholder = tr.phPassword;
-      document.getElementById('lblConfirmPass').textContent = tr.lblConfirmPass;
-      document.getElementById('authPasswordConfirm').placeholder = tr.phConfirmPass;
-      document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? tr.btnUnlock : tr.btnForge;
-      document.getElementById('lblSavedAccounts').textContent = tr.lblSavedAccounts;
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem('mot_users') || '{}'); }
+    catch { return {}; }
+  }
 
-      document.getElementById('searchInput').placeholder = tr.phSearch;
-      document.getElementById('undoBtn').title = tr.tipUndo;
-      document.getElementById('redoBtn').title = tr.tipRedo;
-      document.getElementById('hudDeleteBtn').title = tr.tipDelete;
-      document.getElementById('resetViewBtn').textContent = tr.btnCenter;
-      document.getElementById('exportBtn').textContent = tr.btnExport;
-      document.getElementById('importBtn').textContent = tr.btnImport;
-      document.getElementById('resetDataBtn').textContent = tr.btnReset;
-      document.getElementById('logoutBtn').textContent = tr.btnLogout;
-      document.getElementById('connectBanner').textContent = tr.connectBanner;
-      document.getElementById('legendCard').innerHTML = tr.legendHtml;
+  function saveUserMap() {
+    if (!state.currentUser) return;
+    const payload = JSON.stringify({ nodes: state.nodes, edges: state.edges, updatedAt: Date.now() });
+    localStorage.setItem(`mot_data_${state.currentUser}`, payload);
+  }
 
-      document.getElementById('lblChooseArchetype').textContent = tr.lblChooseArchetype;
-      document.getElementById('archPathTitle').textContent = tr.archPathTitle;
-      document.getElementById('archPathDesc').textContent = tr.archPathDesc;
-      document.getElementById('archGoalTitle').textContent = tr.archGoalTitle;
-      document.getElementById('archGoalDesc').textContent = tr.archGoalDesc;
-      document.getElementById('archSkillTitle').textContent = tr.archSkillTitle;
-      document.getElementById('archSkillDesc').textContent = tr.archSkillDesc;
-      document.getElementById('archTrialTitle').textContent = tr.archTrialTitle;
-      document.getElementById('archTrialDesc').textContent = tr.archTrialDesc;
-      document.getElementById('lblShapeName').textContent = tr.lblShapeName;
-      document.getElementById('newShapeName').placeholder = tr.phShapeName;
-      document.getElementById('lblShapeNotes').textContent = tr.lblShapeNotes;
-      document.getElementById('newShapeNotes').placeholder = tr.phShapeNotes;
-      document.getElementById('cancelShapeBtn').textContent = tr.btnCancel;
-      document.getElementById('confirmShapeBtn').textContent = tr.btnConfirmShape;
-
-      document.getElementById('delModalTitle').textContent = tr.delModalTitle;
-      document.getElementById('cancelDelBtn').textContent = tr.btnCancel;
-
-      if (pendingSubNodeId) {
-        const sub = state.nodes.find(n => n.id === pendingSubNodeId);
-        if (sub) document.getElementById('shapeModalTitle').textContent = `${tr.modalTitlePrefix} ${getNodeDisplayLabel(sub)}`;
-      }
-      if (selectedNodeId) openInspector(selectedNodeId);
-    }
-
-    const PILLARS = {
-      core: { color: '#a855f7', glow: 'rgba(168, 85, 247, 0.55)', light: '#e9d5ff', dark: '#3b0764' },
-      health: { color: '#10b981', glow: 'rgba(16, 185, 129, 0.5)', light: '#6ee7b7', dark: '#064e3b' },
-      authority: { color: '#ef4444', glow: 'rgba(239, 68, 68, 0.5)', light: '#fca5a5', dark: '#7f1d1d' },
-      knowledge: { color: '#3b82f6', glow: 'rgba(59, 130, 246, 0.5)', light: '#93c5fd', dark: '#1e3a8a' }
-    };
-
-    const SHAPE_SYMBOLS = { path: '✦', goal: '◎', skill: '✚', trial: '◈' };
-
-    async function hashPassphrase(username, password) {
-      const normalized = `${username.trim().toLowerCase()}::${password}`;
-      if (window.crypto && window.crypto.subtle) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-      }
-      let h = 2166136261;
-      for (let i = 0; i < normalized.length; i++) {
-        h ^= normalized.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return (h >>> 0).toString(16);
-    }
-
-    function getAccounts() {
-      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch (_) { return {}; }
-    }
-    function saveAccounts(accounts) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
-
-    function findUnclaimedLegacyData() {
-      for (const key of LEGACY_KEYS) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) return parsed;
-          }
-        } catch (_) {}
-      }
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || k.startsWith(USER_DATA_PREFIX) || k === ACCOUNTS_KEY || k === SESSION_KEY || k === LANG_KEY) continue;
-        try {
-          const val = JSON.parse(localStorage.getItem(k));
-          if (val && Array.isArray(val.nodes) && Array.isArray(val.edges) && val.nodes.some(n => n.id === 'core' || n.tier === 0)) return val;
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    function buildDefaultGraph() {
-      const nodes = [{
-        id: 'core', tier: 0, pillar: 'core', label: '',
-        notes: 'The central Amethyst Pentagon & Pentagram — anchor of equilibrium across Health, Authority, and Knowledge.',
-        x: 0, y: 0, completed: true, fixed: true
-      }];
-      const edges = [];
-
-      const pillarConfigs = [
-        {
-          id: 'health', pillar: 'health', label: 'HEALTH', angleDeg: -90,
-          desc: 'Emerald Pillar — Vitality, resilience, and inner alignment.',
-          subs: [
-            { id: 'health_spiritual', label: 'Spiritual', role: 'Internal', offsetDeg: -26, desc: 'Inner stillness, meaning, and spiritual clarity.' },
-            { id: 'health_mental', label: 'Mental', role: 'Link', offsetDeg: 0, desc: 'Cognitive focus, emotional regulation, and mind-body link.' },
-            { id: 'health_physical', label: 'Physical', role: 'External', offsetDeg: 26, desc: 'Strength, endurance, nutrition, and somatic vitality.' }
-          ]
-        },
-        {
-          id: 'authority', pillar: 'authority', label: 'AUTHORITY', angleDeg: 30,
-          desc: 'Ruby Pillar — Sovereignty, resources, and worldly influence.',
-          subs: [
-            { id: 'auth_persona', label: 'Persona', role: 'Internal', offsetDeg: -26, desc: 'Character, presence, discipline, and self-command.' },
-            { id: 'auth_money', label: 'Money', role: 'Link', offsetDeg: 0, desc: 'Capital, value creation, and leverage bridging inner craft to outer reach.' },
-            { id: 'auth_network', label: 'Network', role: 'External', offsetDeg: 26, desc: 'Alliances, reputation, leadership, and social reach.' }
-          ]
-        },
-        {
-          id: 'knowledge', pillar: 'knowledge', label: 'KNOWLEDGE', angleDeg: 150,
-          desc: 'Sapphire Pillar — Understanding of self, systems, and the physical cosmos.',
-          subs: [
-            { id: 'know_humanities', label: 'Humanities', role: 'Internal', offsetDeg: -26, desc: 'Philosophy, history, language, and human nature.' },
-            { id: 'know_academia', label: 'Academia', role: 'Link', offsetDeg: 0, desc: 'Structured inquiry, research methodology, and formal synthesis.' },
-            { id: 'know_naturals', label: 'Naturals', role: 'External', offsetDeg: 26, desc: 'Physics, biology, mathematics, and laws of the physical world.' }
-          ]
-        }
-      ];
-
-      pillarConfigs.forEach(p => {
-        const rad1 = (p.angleDeg * Math.PI) / 180;
-        nodes.push({ id: p.id, tier: 1, pillar: p.pillar, label: p.label, notes: p.desc, x: Math.cos(rad1) * 230, y: Math.sin(rad1) * 230, completed: true, fixed: true });
-        edges.push({ id: `core->${p.id}`, from: 'core', to: p.id });
-
-        p.subs.forEach(sub => {
-          const rad2 = ((p.angleDeg + sub.offsetDeg) * Math.PI) / 180;
-          nodes.push({ id: sub.id, tier: 2, pillar: p.pillar, role: sub.role, label: sub.label, notes: sub.desc, x: Math.cos(rad2) * 430, y: Math.sin(rad2) * 430, completed: true, fixed: true });
-          edges.push({ id: `${p.id}->${sub.id}`, from: p.id, to: sub.id });
-        });
-      });
-
-      return { schemaVersion: 9, nodes, edges };
-    }
-
-    function migrateGraphData(data) {
-      if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return buildDefaultGraph();
-      const shapeMap = { circle: 'skill', square: 'goal', triangle: 'path', diamond: 'trial' };
-
-      let nodes = data.nodes.map(n => {
-        const copy = { ...n };
-        if (copy.tier === 0) { copy.label = ''; copy.pillar = 'core'; }
-        if (copy.tier === 3 && copy.shape && shapeMap[copy.shape]) copy.shape = shapeMap[copy.shape];
-        return copy;
-      });
-
-      let edges = data.edges.map(e => ({ ...e }));
-
-      const isUntouchedAutoGhost = (n) => {
-        if (n.completed) return false;
-        const lbl = (n.label || '').trim();
-        const isDefaultTrial = n.tier === 4 && (lbl === 'First Trial: Initiation' || lbl === 'First Trial');
-        const isDefaultShard = n.tier === 5 && /^(Emerald|Ruby|Sapphire|Amethyst)\s+Shard:/i.test(lbl);
-        return (isDefaultTrial || isDefaultShard) && !(n.notes && n.notes.trim().length > 0);
-      };
-
-      const ghostIds = new Set(nodes.filter(isUntouchedAutoGhost).map(n => n.id));
-      if (ghostIds.size > 0) {
-        nodes = nodes.filter(n => !ghostIds.has(n.id));
-        edges = edges.filter(e => !ghostIds.has(e.from) && !ghostIds.has(e.to));
-      }
-
-      return { schemaVersion: 9, nodes, edges };
-    }
-
-    let currentUser = null;
-    let state = buildDefaultGraph();
-
-    // ==========================================
-    // UNDO / REDO HISTORY STACK ENGINE
-    // ==========================================
-    const MAX_HISTORY = 60;
-    let undoStack = [];
-    let redoStack = [];
-    let textEditSnapshotTaken = false;
-
-    function cloneGraph(g) {
-      return JSON.parse(JSON.stringify(g));
-    }
-
-    function resetHistory() {
-      undoStack = [];
-      redoStack = [];
-      textEditSnapshotTaken = false;
-      updateHistoryButtons();
-    }
-
-    function pushUndoSnapshot(explicitSnapshot = null) {
-      const snap = explicitSnapshot || cloneGraph(state);
-      undoStack.push(snap);
-      if (undoStack.length > MAX_HISTORY) undoStack.shift();
-      redoStack = [];
-      updateHistoryButtons();
-    }
-
-    function updateHistoryButtons() {
-      const uBtn = document.getElementById('undoBtn');
-      const rBtn = document.getElementById('redoBtn');
-      if (uBtn) uBtn.disabled = undoStack.length === 0;
-      if (rBtn) rBtn.disabled = redoStack.length === 0;
-    }
-
-    function updateHudDeleteButton() {
-      const delBtn = document.getElementById('hudDeleteBtn');
-      if (!delBtn) return;
-      const node = selectedNodeId ? state.nodes.find(n => n.id === selectedNodeId) : null;
-      delBtn.disabled = !(node && node.tier >= 3);
-    }
-
-    function performUndo() {
-      if (!currentUser || undoStack.length === 0) return;
-      redoStack.push(cloneGraph(state));
-      state = undoStack.pop();
-      textEditSnapshotTaken = false;
-      saveState();
-      syncSelectionAfterHistory();
-      updateHistoryButtons();
-    }
-
-    function performRedo() {
-      if (!currentUser || redoStack.length === 0) return;
-      undoStack.push(cloneGraph(state));
-      state = redoStack.pop();
-      textEditSnapshotTaken = false;
-      saveState();
-      syncSelectionAfterHistory();
-      updateHistoryButtons();
-    }
-
-    function syncSelectionAfterHistory() {
-      if (selectedNodeId && state.nodes.some(n => n.id === selectedNodeId)) {
-        openInspector(selectedNodeId);
-      } else {
-        selectedNodeId = null;
-        document.getElementById('inspector').classList.remove('open');
-        updateHudDeleteButton();
-      }
-    }
-
-    document.getElementById('undoBtn').onclick = performUndo;
-    document.getElementById('redoBtn').onclick = performRedo;
-
-    // ==========================================
-    // RECURSIVE CASCADE DELETE LOGIC
-    // ==========================================
-    let pendingCascadeDeleteIds = null;
-
-    function collectDownstreamBranchIds(rootId) {
-      const visited = new Set([rootId]);
-      const queue = [rootId];
-      while (queue.length > 0) {
-        const curr = queue.shift();
-        state.edges.forEach(ed => {
-          if (ed.from === curr && !visited.has(ed.to)) {
-            const targetNode = state.nodes.find(n => n.id === ed.to);
-            if (targetNode && targetNode.tier >= 3) {
-              visited.add(ed.to);
-              queue.push(ed.to);
-            }
-          }
-        });
-      }
-      return visited;
-    }
-
-    function executeDissolveIds(idsSet) {
-      pushUndoSnapshot();
-      state.nodes = state.nodes.filter(n => !idsSet.has(n.id));
-      state.edges = state.edges.filter(ed => !idsSet.has(ed.from) && !idsSet.has(ed.to));
-      saveState();
-      if (selectedNodeId && idsSet.has(selectedNodeId)) {
-        selectedNodeId = null;
-        document.getElementById('inspector').classList.remove('open');
-      }
-      updateHudDeleteButton();
-    }
-
-    function requestDissolveNode(nodeId) {
-      const node = state.nodes.find(n => n.id === nodeId);
-      if (!node || node.tier < 3) return;
-
-      const allToDissolve = collectDownstreamBranchIds(nodeId);
-      const descendantIds = [...allToDissolve].filter(id => id !== nodeId);
-
-      if (descendantIds.length === 0) {
-        executeDissolveIds(allToDissolve);
-        return;
-      }
-
-      // Prior node has downstream branches: show confirmation modal listing them
-      pendingCascadeDeleteIds = allToDissolve;
-      const tr = t();
-      const nodeName = getNodeDisplayLabel(node);
-      document.getElementById('delModalMessage').textContent = tr.delModalMsg(nodeName, descendantIds.length);
-      document.getElementById('confirmDelBtn').textContent = tr.btnConfirmDelAll(allToDissolve.size);
-
-      const listEl = document.getElementById('delBranchList');
-      listEl.innerHTML = '';
-      descendantIds.forEach(id => {
-        const child = state.nodes.find(n => n.id === id);
-        if (!child) return;
-        const sym = child.tier === 3 ? (SHAPE_SYMBOLS[child.shape] || '●') : child.tier === 5 ? '⬡' : '○';
-        const row = document.createElement('div');
-        row.textContent = `${sym} ${getNodeDisplayLabel(child)}`;
-        listEl.appendChild(row);
-      });
-
-      document.getElementById('deleteConfirmModal').classList.add('open');
-    }
-
-    function closeDeleteModal() {
-      document.getElementById('deleteConfirmModal').classList.remove('open');
-      pendingCascadeDeleteIds = null;
-    }
-
-    document.getElementById('closeDelModal').onclick = closeDeleteModal;
-    document.getElementById('cancelDelBtn').onclick = closeDeleteModal;
-    document.getElementById('confirmDelBtn').onclick = () => {
-      if (pendingCascadeDeleteIds) {
-        const ids = pendingCascadeDeleteIds;
-        closeDeleteModal();
-        executeDissolveIds(ids);
-      }
-    };
-
-    document.getElementById('hudDeleteBtn').onclick = () => {
-      if (selectedNodeId) requestDissolveNode(selectedNodeId);
-    };
-
-    function getUserStorageKey(username) {
-      return USER_DATA_PREFIX + username.trim().toLowerCase();
-    }
-
-    function loadUserGraph(username) {
-      const key = getUserStorageKey(username);
+  function loadUserMap(username) {
+    const raw = localStorage.getItem(`mot_data_${username}`);
+    if (raw) {
       try {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            const migrated = migrateGraphData(parsed);
-            localStorage.setItem(key, JSON.stringify(migrated));
-            return migrated;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+          state.nodes = parsed.nodes;
+          state.edges = parsed.edges;
+          return;
+        }
+      } catch (e) { console.error(e); }
+    }
+    const def = createDefaultMap();
+    state.nodes = def.nodes;
+    state.edges = def.edges;
+    saveUserMap();
+  }
+
+  function pushHistory() {
+    state.undoStack.push(JSON.stringify({ nodes: state.nodes, edges: state.edges }));
+    if (state.undoStack.length > 40) state.undoStack.shift();
+    state.redoStack = [];
+    state.editsSinceBackup++;
+    if (state.editsSinceBackup >= 15) {
+      document.getElementById('backup-banner').style.display = 'flex';
+    }
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(JSON.stringify({ nodes: state.nodes, edges: state.edges }));
+    const prev = JSON.parse(state.undoStack.pop());
+    state.nodes = prev.nodes;
+    state.edges = prev.edges;
+    if (state.selectedId && !state.nodes.find(n => n.id === state.selectedId)) closeInspector();
+    saveUserMap();
+    updateUndoRedoButtons();
+    markDirty();
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(JSON.stringify({ nodes: state.nodes, edges: state.edges }));
+    const next = JSON.parse(state.redoStack.pop());
+    state.nodes = next.nodes;
+    state.edges = next.edges;
+    saveUserMap();
+    updateUndoRedoButtons();
+    markDirty();
+  }
+
+  function updateUndoRedoButtons() {
+    document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
+    document.getElementById('btn-redo').disabled = state.redoStack.length === 0;
+  }
+
+  /* ==================== GRAPH ALGORITHMS (CYCLE DETECTION, LINEAGE, LAYOUT) ==================== */
+  // Prevent circular loops (DAG enforcement)
+  function wouldCreateCycle(fromId, toId) {
+    if (fromId === toId) return true;
+    const visited = new Set();
+    const stack = [toId];
+    while (stack.length) {
+      const curr = stack.pop();
+      if (curr === fromId) return true;
+      if (visited.has(curr)) continue;
+      visited.add(curr);
+      for (const e of state.edges) {
+        if (e.from === curr) stack.push(e.to);
+      }
+    }
+    return false;
+  }
+
+  // Get full lineage (ancestors + descendants) for Hover Highlighting
+  function getLineageSet(nodeId) {
+    const nodeSet = new Set([nodeId]);
+    const edgeSet = new Set();
+
+    // Traverse ancestors
+    const up = [nodeId];
+    while (up.length) {
+      const curr = up.pop();
+      state.edges.forEach((e, idx) => {
+        if (e.to === curr) {
+          edgeSet.add(idx);
+          if (!nodeSet.has(e.from)) { nodeSet.add(e.from); up.push(e.from); }
+        }
+      });
+    }
+
+    // Traverse descendants
+    const down = [nodeId];
+    while (down.length) {
+      const curr = down.pop();
+      state.edges.forEach((e, idx) => {
+        if (e.from === curr) {
+          edgeSet.add(idx);
+          if (!nodeSet.has(e.to)) { nodeSet.add(e.to); down.push(e.to); }
+        }
+      });
+    }
+    return { nodeSet, edgeSet };
+  }
+
+  // Calculate completion progress for Tier 1 & Tier 2 nodes
+  function getDescendantStats(nodeId) {
+    let total = 0, completed = 0;
+    const visited = new Set([nodeId]);
+    const queue = [nodeId];
+    while (queue.length) {
+      const curr = queue.shift();
+      for (const e of state.edges) {
+        if (e.from === curr && !visited.has(e.to)) {
+          visited.add(e.to);
+          const child = state.nodes.find(n => n.id === e.to);
+          if (child) {
+            total++;
+            if (child.status === 'completed') completed++;
+            queue.push(child.id);
           }
         }
-      } catch (_) {}
-
-      const fresh = buildDefaultGraph();
-      localStorage.setItem(key, JSON.stringify(fresh));
-      return fresh;
-    }
-
-    function saveState() {
-      if (!currentUser) return;
-      try { localStorage.setItem(getUserStorageKey(currentUser), JSON.stringify(state)); } catch (e) {}
-    }
-
-    // Auth Gate UI
-    let authMode = 'login';
-    const authGate = document.getElementById('authGate');
-    const tabLogin = document.getElementById('tabLogin');
-    const tabRegister = document.getElementById('tabRegister');
-    const confirmPassRow = document.getElementById('confirmPassRow');
-    const authSubmitBtn = document.getElementById('authSubmitBtn');
-    const authError = document.getElementById('authError');
-    const migrationNotice = document.getElementById('migrationNotice');
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      authError.classList.remove('visible');
-      if (mode === 'login') {
-        tabLogin.classList.add('active');
-        tabRegister.classList.remove('active');
-        confirmPassRow.style.display = 'none';
-        authSubmitBtn.textContent = t().btnUnlock;
-      } else {
-        tabRegister.classList.add('active');
-        tabLogin.classList.remove('active');
-        confirmPassRow.style.display = 'block';
-        authSubmitBtn.textContent = t().btnForge;
       }
     }
+    return { total, completed };
+  }
 
-    tabLogin.onclick = () => setAuthMode('login');
-    tabRegister.onclick = () => setAuthMode('register');
-
-    function showAuthError(msg) {
-      authError.textContent = msg;
-      authError.classList.add('visible');
-    }
-
-    function refreshSavedAccountsUI() {
-      const accounts = getAccounts();
-      const usernames = Object.keys(accounts);
-      const wrap = document.getElementById('savedAccountsWrap');
-      const list = document.getElementById('savedAccountsList');
-      list.innerHTML = '';
-
-      if (usernames.length === 0) {
-        wrap.style.display = 'none';
-        setAuthMode('register');
-        if (findUnclaimedLegacyData()) migrationNotice.classList.add('visible');
-      } else {
-        wrap.style.display = 'block';
-        migrationNotice.classList.remove('visible');
-        usernames.forEach(u => {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'account-chip';
-          chip.textContent = accounts[u].displayName || u;
-          chip.onclick = () => {
-            setAuthMode('login');
-            document.getElementById('authUsername').value = accounts[u].displayName || u;
-            document.getElementById('authPassword').focus();
-          };
-          list.appendChild(chip);
-        });
-      }
-    }
-
-    function enterSession(username) {
-      const accounts = getAccounts();
-      const norm = username.trim().toLowerCase();
-      currentUser = norm;
-      localStorage.setItem(SESSION_KEY, norm);
-      document.getElementById('activeUserLabel').textContent = accounts[norm]?.displayName || username.trim();
-      state = loadUserGraph(norm);
-      resetHistory();
-      camera = { x: 0, y: 0, zoom: 0.92 };
-      selectedNodeId = null;
-      document.getElementById('inspector').classList.remove('open');
-      updateHudDeleteButton();
-      authGate.classList.add('hidden');
-    }
-
-    document.getElementById('authForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      authError.classList.remove('visible');
-      const rawUser = document.getElementById('authUsername').value.trim();
-      const pass = document.getElementById('authPassword').value;
-      const passConfirm = document.getElementById('authPasswordConfirm').value;
-
-      if (!rawUser || rawUser.length < 2) { showAuthError(t().errUserLen); return; }
-      if (!pass || pass.length < 3) { showAuthError(t().errPassLen); return; }
-
-      const norm = rawUser.toLowerCase();
-      const accounts = getAccounts();
-      const passHash = await hashPassphrase(norm, pass);
-
-      if (authMode === 'register') {
-        if (accounts[norm]) { showAuthError(t().errUserExists); return; }
-        if (pass !== passConfirm) { showAuthError(t().errPassMismatch); return; }
-
-        const isFirstAccount = Object.keys(accounts).length === 0;
-        accounts[norm] = { displayName: rawUser, passHash, createdAt: Date.now() };
-        saveAccounts(accounts);
-
-        if (isFirstAccount) {
-          const legacy = findUnclaimedLegacyData();
-          if (legacy) {
-            const migrated = migrateGraphData(legacy);
-            localStorage.setItem(getUserStorageKey(norm), JSON.stringify(migrated));
-          }
-        }
-        enterSession(norm);
-      } else {
-        const acct = accounts[norm];
-        if (!acct) { showAuthError(t().errUserNotFound); return; }
-        if (acct.passHash !== passHash) { showAuthError(t().errWrongPass); return; }
-        enterSession(norm);
-      }
-
-      document.getElementById('authPassword').value = '';
-      document.getElementById('authPasswordConfirm').value = '';
+  // Radial Auto-Layout for Tier 3+ Branches + Collision Relaxation
+  function autoArrangeBranches() {
+    pushHistory();
+    const childrenMap = new Map();
+    state.edges.forEach(e => {
+      if (!childrenMap.has(e.from)) childrenMap.set(e.from, []);
+      childrenMap.get(e.from).push(e.to);
     });
 
-    document.getElementById('logoutBtn').onclick = () => {
-      saveState();
-      currentUser = null;
-      localStorage.removeItem(SESSION_KEY);
-      selectedNodeId = null;
-      document.getElementById('inspector').classList.remove('open');
-      updateHudDeleteButton();
-      state = buildDefaultGraph();
-      resetHistory();
-      refreshSavedAccountsUI();
-      setAuthMode('login');
-      authGate.classList.remove('hidden');
-    };
+    function layoutSubtree(parentId, baseAngle, spreadAngle, dist) {
+      const kids = (childrenMap.get(parentId) || [])
+        .map(id => state.nodes.find(n => n.id === id))
+        .filter(n => n && n.tier >= 3);
+      if (!kids.length) return;
 
-    const toggleLanguage = () => applyLanguage(currentLang === 'en' ? 'ar' : 'en');
-    document.getElementById('authLangBtn').onclick = toggleLanguage;
-    document.getElementById('hudLangBtn').onclick = toggleLanguage;
+      const parent = state.nodes.find(n => n.id === parentId);
+      const count = kids.length;
+      const step = count === 1 ? 0 : spreadAngle / (count - 1);
+      const start = count === 1 ? baseAngle : baseAngle - spreadAngle / 2;
 
-    // Canvas Engine
-    let camera = { x: 0, y: 0, zoom: 0.92 };
-    let selectedNodeId = null, hoveredNodeId = null;
-    let draggingNode = null, dragStartPos = null, dragStartSnapshot = null;
-    let isPanning = false, panStart = { x: 0, y: 0 };
-    let connectSourceId = null, pendingSubNodeId = null, selectedArchetype = 'path';
-    let searchQuery = '', animTime = 0;
-
-    const canvas = document.getElementById('constellation');
-    const ctx = canvas.getContext('2d');
-
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function screenToWorld(sx, sy) {
-      return { x: (sx - window.innerWidth / 2) / camera.zoom + camera.x, y: (sy - window.innerHeight / 2) / camera.zoom + camera.y };
-    }
-    function worldToScreen(wx, wy) {
-      return { x: (wx - camera.x) * camera.zoom + window.innerWidth / 2, y: (wy - camera.y) * camera.zoom + window.innerHeight / 2 };
+      kids.forEach((kid, i) => {
+        const angle = start + step * i;
+        kid.x = parent.x + Math.cos(angle) * dist;
+        kid.y = parent.y + Math.sin(angle) * dist;
+        layoutSubtree(kid.id, angle, Math.max(0.45, spreadAngle * 0.72), dist * 0.92);
+      });
     }
 
-    function getNodeRadius(node) {
-      return [48, 32, 18, 20, 14, 22][node.tier] || 16;
-    }
+    // Start radial layout from each Tier 2 goal outward from core
+    state.nodes.filter(n => n.tier === 2).forEach(goal => {
+      const outwardAngle = Math.atan2(goal.y, goal.x);
+      layoutSubtree(goal.id, outwardAngle, Math.PI * 0.55, 135);
+    });
 
-    function isNodeActiveOrLit(node) {
-      if (node.tier <= 2) return true;
-      if (node.tier === 5) {
-        const inc = state.edges.filter(e => e.to === node.id);
-        return inc.length > 0 && inc.every(e => { const s = state.nodes.find(n => n.id === e.from); return s && s.completed; });
+    resolveCollisions(25);
+    saveUserMap();
+    showToast(t('toastLayout'));
+    markDirty();
+  }
+
+  function resolveCollisions(iterations = 15) {
+    const minDist = 72;
+    for (let iter = 0; iter < iterations; iter++) {
+      for (let i = 0; i < state.nodes.length; i++) {
+        for (let j = i + 1; j < state.nodes.length; j++) {
+          const a = state.nodes[i], b = state.nodes[j];
+          if (a.tier <= 1 && b.tier <= 1) continue;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.1;
+          if (dist < minDist) {
+            const push = (minDist - dist) * 0.35;
+            const nx = dx / dist, ny = dy / dist;
+            if (a.tier >= 3) { a.x -= nx * push; a.y -= ny * push; }
+            if (b.tier >= 3) { b.x += nx * push; b.y += ny * push; }
+          }
+        }
       }
-      return !!node.completed;
     }
+  }
 
-    const stars = Array.from({ length: 180 }, () => ({
-      x: (Math.random() - 0.5) * 3400, y: (Math.random() - 0.5) * 3400,
-      r: Math.random() * 1.5 + 0.35, alpha: Math.random() * 0.55 + 0.15
+  /* ==================== CANVAS & RENDERING ==================== */
+  const canvas = document.getElementById('app-canvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap');
+  const miniCtx = miniCanvas.getContext('2d');
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    markDirty();
+  }
+
+  function initStarfield() {
+    state.stars = Array.from({ length: 140 }, () => ({
+      x: (Math.random() - 0.5) * 3600,
+      y: (Math.random() - 0.5) * 3600,
+      r: Math.random() * 1.4 + 0.3,
+      alpha: Math.random() * 0.55 + 0.15
     }));
+  }
 
-    function drawSacredAstrolabeBackground() {
-      ctx.save();
-      ctx.translate(window.innerWidth / 2, window.innerHeight / 2);
-      ctx.scale(camera.zoom, camera.zoom);
-      ctx.translate(-camera.x, -camera.y);
+  function markDirty() { state.needsRender = true; }
 
-      const sectors = [
-        { angleDeg: -90, color: 'rgba(16, 185, 129, 0.065)' },
-        { angleDeg: 30,  color: 'rgba(239, 68, 68, 0.065)' },
-        { angleDeg: 150, color: 'rgba(59, 130, 246, 0.065)' }
-      ];
-      sectors.forEach(sec => {
-        const rad = (sec.angleDeg * Math.PI) / 180;
-        const gx = Math.cos(rad) * 360, gy = Math.sin(rad) * 360;
-        const sg = ctx.createRadialGradient(gx, gy, 20, gx, gy, 580);
-        sg.addColorStop(0, sec.color);
-        sg.addColorStop(1, 'rgba(7, 8, 13, 0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(gx, gy, 580, 0, Math.PI * 2); ctx.fill();
-      });
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - window.innerWidth / 2) / state.cam.zoom + state.cam.x,
+      y: (sy - window.innerHeight / 2) / state.cam.zoom + state.cam.y
+    };
+  }
 
-      [145, 230, 330, 430, 560, 720, 920].forEach((r, idx) => {
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.strokeStyle = idx % 2 === 1 ? 'rgba(229, 190, 83, 0.11)' : 'rgba(168, 85, 247, 0.075)';
-        ctx.lineWidth = 1; ctx.stroke();
-      });
+  function worldToScreen(wx, wy) {
+    return {
+      x: (wx - state.cam.x) * state.cam.zoom + window.innerWidth / 2,
+      y: (wy - state.cam.y) * state.cam.zoom + window.innerHeight / 2
+    };
+  }
 
-      [430, 720].forEach((ringR, rIdx) => {
-        const step = rIdx === 0 ? 5 : 3;
-        for (let deg = 0; deg < 360; deg += step) {
-          const rad = (deg * Math.PI) / 180;
-          const isMajor = deg % 30 === 0;
-          const tickLen = isMajor ? 10 : 4.5;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(rad) * (ringR - tickLen), Math.sin(rad) * (ringR - tickLen));
-          ctx.lineTo(Math.cos(rad) * (ringR + tickLen), Math.sin(rad) * (ringR + tickLen));
-          ctx.strokeStyle = isMajor ? 'rgba(229, 190, 83, 0.14)' : 'rgba(255, 255, 255, 0.05)';
-          ctx.lineWidth = isMajor ? 1.3 : 0.8;
-          ctx.stroke();
-        }
-      });
+  // Smooth Camera Focus with Side-Panel Offset compensation
+  function focusOnNode(node, zoomTarget = null) {
+    if (!node) return;
+    const inspOpen = document.getElementById('inspector').classList.contains('open');
+    const isRtl = document.body.classList.contains('rtl');
+    const z = zoomTarget || Math.max(state.cam.zoom, 1.05);
+    const panelShiftPx = inspOpen && window.innerWidth > 700 ? (isRtl ? -155 : 155) : 0;
 
-      for (let i = 0; i < 6; i++) {
-        const rad = ((-90 + i * 60) * Math.PI) / 180;
-        const isPrimary = i % 2 === 0;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(rad) * 75, Math.sin(rad) * 75);
-        ctx.lineTo(Math.cos(rad) * 1150, Math.sin(rad) * 1150);
-        ctx.strokeStyle = isPrimary ? 'rgba(229, 190, 83, 0.095)' : 'rgba(148, 163, 184, 0.055)';
-        ctx.lineWidth = 1;
-        if (!isPrimary) ctx.setLineDash([4, 8]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+    state.cam.targetZoom = z;
+    state.cam.targetX = node.x + panelShiftPx / z;
+    state.cam.targetY = node.y;
+    markDirty();
+  }
 
-      [560, 720].forEach((triR, tIdx) => {
-        const offsetDeg = tIdx === 0 ? -90 : 90;
-        ctx.beginPath();
-        for (let i = 0; i < 3; i++) {
-          const a = ((offsetDeg + i * 120) * Math.PI) / 180;
-          i === 0 ? ctx.moveTo(Math.cos(a) * triR, Math.sin(a) * triR) : ctx.lineTo(Math.cos(a) * triR, Math.sin(a) * triR);
-        }
-        ctx.closePath();
-        ctx.strokeStyle = 'rgba(229, 190, 83, 0.08)';
-        ctx.lineWidth = 1; ctx.stroke();
-      });
+  function getNodeRadius(tier) {
+    if (tier === 0) return 44;
+    if (tier === 1) return 28;
+    if (tier === 2) return 20;
+    if (tier === 3) return 15;
+    return 12;
+  }
 
-      const pentaR = 330;
-      const pVerts = Array.from({ length: 5 }, (_, i) => {
-        const a = ((-90 + i * 72) * Math.PI) / 180;
-        return { x: Math.cos(a) * pentaR, y: Math.sin(a) * pentaR };
-      });
-      ctx.beginPath();
-      pVerts.forEach((v, i) => (i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.09)'; ctx.lineWidth = 1.1; ctx.stroke();
-
-      ctx.beginPath();
-      [0, 2, 4, 1, 3].forEach((idx, step) => {
-        const v = pVerts[idx];
-        step === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y);
-      });
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.08)'; ctx.lineWidth = 1.1; ctx.stroke();
-
-      stars.forEach(s => {
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`; ctx.fill();
-      });
-      ctx.restore();
+  // Custom Shape Archetypes
+  function drawPolygon(c, x, y, r, sides, rotation = -Math.PI / 2) {
+    c.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = rotation + (i * 2 * Math.PI) / sides;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
+    c.closePath();
+  }
 
-    function drawBackground() {
-      ctx.fillStyle = '#07080d';
-      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+  function drawPentagram(c, x, y, r) {
+    c.beginPath();
+    const order = [0, 2, 4, 1, 3];
+    order.forEach((idx, step) => {
+      const a = -Math.PI / 2 + (idx * 2 * Math.PI) / 5;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (step === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    });
+    c.closePath();
+  }
 
-      const cs = worldToScreen(0, 0);
-      const grad = ctx.createRadialGradient(cs.x, cs.y, 10 * camera.zoom, cs.x, cs.y, 820 * camera.zoom);
-      grad.addColorStop(0, 'rgba(126, 34, 206, 0.16)');
-      grad.addColorStop(0.5, 'rgba(20, 27, 45, 0.08)');
-      grad.addColorStop(1, 'rgba(7, 8, 13, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-
-      drawSacredAstrolabeBackground();
+  function drawNodeShape(c, node, r) {
+    const arch = node.archetype || (node.tier <= 1 ? 'PATH' : node.tier === 2 ? 'GOAL' : node.tier === 3 ? 'SKILL' : 'TRIAL');
+    if (node.tier === 0 || arch === 'PATH') {
+      drawPolygon(c, node.x, node.y, r, 5); // Pentagon
+    } else if (arch === 'GOAL') {
+      drawPolygon(c, node.x, node.y, r, 6, 0); // Hexagon
+    } else if (arch === 'SKILL') {
+      drawPolygon(c, node.x, node.y, r * 1.08, 4, 0); // Diamond
+    } else {
+      // Trial: Octagonal Gem Shard
+      drawPolygon(c, node.x, node.y, r, 8, Math.PI / 8);
     }
+  }
 
-    function drawAmethystCore(x, y, r, isSelected) {
-      ctx.save();
-      ctx.translate(x, y);
+  function renderScene(targetCtx, w, h, isExport = false) {
+    targetCtx.clearRect(0, 0, w, h);
 
-      ctx.beginPath(); ctx.arc(0, 0, r + 12, 0, Math.PI * 2);
-      ctx.strokeStyle = isSelected ? '#fde047' : 'rgba(229, 190, 83, 0.45)';
-      ctx.lineWidth = isSelected ? 2.5 : 1.5; ctx.stroke();
+    // Deep Cosmic Gradient
+    const bgGrad = targetCtx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, Math.max(w, h) * 0.75);
+    bgGrad.addColorStop(0, '#0f1326');
+    bgGrad.addColorStop(1, '#06070d');
+    targetCtx.fillStyle = bgGrad;
+    targetCtx.fillRect(0, 0, w, h);
 
-      const arcStart = animTime * 0.4;
-      ctx.beginPath(); ctx.arc(0, 0, r + 12, arcStart, arcStart + Math.PI * 0.65);
-      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3; ctx.stroke();
+    targetCtx.save();
+    targetCtx.translate(w / 2, h / 2);
+    targetCtx.scale(state.cam.zoom, state.cam.zoom);
+    targetCtx.translate(-state.cam.x, -state.cam.y);
 
-      const pts = Array.from({ length: 5 }, (_, i) => {
-        const a = (-90 + i * 72) * (Math.PI / 180);
-        return { x: Math.cos(a) * r, y: Math.sin(a) * r };
-      });
+    // Viewport Culling Bounds
+    const pad = 160 / state.cam.zoom;
+    const minX = state.cam.x - (w / 2) / state.cam.zoom - pad;
+    const maxX = state.cam.x + (w / 2) / state.cam.zoom + pad;
+    const minY = state.cam.y - (h / 2) / state.cam.zoom - pad;
+    const maxY = state.cam.y + (h / 2) / state.cam.zoom + pad;
 
-      const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 0, r);
-      grad.addColorStop(0, '#c084fc'); grad.addColorStop(0.55, '#7e22ce'); grad.addColorStop(1, '#3b0764');
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(168, 85, 247, 0.75)'; ctx.shadowBlur = 24;
-      ctx.beginPath();
-      pts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-      ctx.closePath();
-      ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 2.6; ctx.strokeStyle = '#e5be53'; ctx.stroke();
-      ctx.restore();
-
-      const innerR = r * 0.82;
-      const pPts = Array.from({ length: 5 }, (_, i) => {
-        const a = (-90 + i * 72) * (Math.PI / 180);
-        return { x: Math.cos(a) * innerR, y: Math.sin(a) * innerR };
-      });
-
-      ctx.strokeStyle = 'rgba(233, 213, 255, 0.25)'; ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pPts[i].x, pPts[i].y); ctx.stroke();
-      }
-
-      ctx.save();
-      ctx.shadowColor = '#f3e8ff'; ctx.shadowBlur = 8;
-      ctx.beginPath();
-      [0, 2, 4, 1, 3].forEach((idx, step) => {
-        const pt = pPts[idx];
-        step === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
-      });
-      ctx.closePath();
-      ctx.strokeStyle = '#f3e8ff'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.restore();
-
-      ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.restore();
-    }
-
-    function drawTier1Gemstone(node, isSelected) {
-      const p = PILLARS[node.pillar] || PILLARS.health;
-      const r = getNodeRadius(node);
-      ctx.save();
-      ctx.translate(node.x, node.y);
-
-      ctx.beginPath(); ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
-      ctx.strokeStyle = isSelected ? '#fde047' : 'rgba(229, 190, 83, 0.35)';
-      ctx.lineWidth = isSelected ? 2.2 : 1.2; ctx.stroke();
-
-      ctx.shadowColor = p.glow; ctx.shadowBlur = 20;
-
-      const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
-      grad.addColorStop(0, p.light); grad.addColorStop(0.55, p.color); grad.addColorStop(1, p.dark);
-
-      const w = r * 0.78, h = r * 1.02, c = r * 0.26;
-      const traceOct = (ow, oh, oc) => {
-        ctx.beginPath();
-        ctx.moveTo(-ow + oc, -oh); ctx.lineTo(ow - oc, -oh);
-        ctx.lineTo(ow, -oh + oc); ctx.lineTo(ow, oh - oc);
-        ctx.lineTo(ow - oc, oh); ctx.lineTo(-ow + oc, oh);
-        ctx.lineTo(-ow, oh - oc); ctx.lineTo(-ow, -oh + oc);
-        ctx.closePath();
-      };
-
-      traceOct(w, h, c);
-      ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 2.2; ctx.strokeStyle = '#e5be53'; ctx.stroke();
-
-      ctx.shadowBlur = 0;
-      const iw = w * 0.56, ih = h * 0.58, ic = c * 0.55;
-      traceOct(iw, ih, ic);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
-
-      [[-w + c, -h, -iw + ic, -ih], [w - c, -h, iw - ic, -ih], [w, h - c, iw, ih - ic], [-w, h - c, -iw, ih - ic]].forEach(([x1, y1, x2, y2]) => {
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      });
-      ctx.restore();
-    }
-
-    function drawArchetypeShape(shape, r) {
-      ctx.beginPath();
-      if (shape === 'path') {
-        const inner = r * 0.34;
-        ctx.moveTo(0, -r * 1.18);
-        ctx.quadraticCurveTo(inner * 0.6, -inner * 0.6, r * 1.18, 0);
-        ctx.quadraticCurveTo(inner * 0.6, inner * 0.6, 0, r * 1.18);
-        ctx.quadraticCurveTo(-inner * 0.6, inner * 0.6, -r * 1.18, 0);
-        ctx.quadraticCurveTo(-inner * 0.6, -inner * 0.6, 0, -r * 1.18);
-        ctx.closePath();
-      } else if (shape === 'goal') {
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-      } else if (shape === 'skill') {
-        const arm = r * 0.36, len = r * 1.08;
-        ctx.moveTo(-arm, -len); ctx.lineTo(arm, -len); ctx.lineTo(arm, -arm);
-        ctx.lineTo(len, -arm); ctx.lineTo(len, arm); ctx.lineTo(arm, arm);
-        ctx.lineTo(arm, len); ctx.lineTo(-arm, len); ctx.lineTo(-arm, arm);
-        ctx.lineTo(-len, arm); ctx.lineTo(-len, -arm); ctx.lineTo(-arm, -arm);
-        ctx.closePath();
-      } else if (shape === 'trial') {
-        ctx.moveTo(0, -r * 1.15); ctx.lineTo(r * 0.85, -r * 0.22);
-        ctx.lineTo(0, r * 1.25); ctx.lineTo(-r * 0.85, -r * 0.22);
-        ctx.closePath();
-      } else {
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-      }
-    }
-
-    function drawEdges() {
-      ctx.save();
-      ctx.translate(window.innerWidth / 2, window.innerHeight / 2);
-      ctx.scale(camera.zoom, camera.zoom);
-      ctx.translate(-camera.x, -camera.y);
-
-      state.edges.forEach(edge => {
-        const fromNode = state.nodes.find(n => n.id === edge.from);
-        const toNode = state.nodes.find(n => n.id === edge.to);
-        if (!fromNode || !toNode) return;
-
-        const pillar = PILLARS[toNode.pillar] || PILLARS.core;
-        const lit = isNodeActiveOrLit(fromNode) && isNodeActiveOrLit(toNode);
-        const isMajor = toNode.tier <= 2;
-
-        ctx.beginPath();
-        ctx.moveTo(fromNode.x, fromNode.y);
-        ctx.lineTo(toNode.x, toNode.y);
-
-        if (lit) {
-          ctx.save();
-          ctx.shadowColor = isMajor ? pillar.color : 'rgba(229, 190, 83, 0.7)';
-          ctx.shadowBlur = isMajor ? 14 : 10;
-          ctx.strokeStyle = isMajor ? pillar.color : '#e5be53';
-          ctx.lineWidth = isMajor ? 3 : 2.2;
-          ctx.setLineDash([]);
-          ctx.stroke();
-          ctx.restore();
-
-          const t = (animTime * 0.35 + (fromNode.x + toNode.y) * 0.001) % 1;
-          ctx.beginPath();
-          ctx.arc(fromNode.x + (toNode.x - fromNode.x) * t, fromNode.y + (toNode.y - fromNode.y) * t, isMajor ? 3 : 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffffff'; ctx.fill();
-        } else {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([6, 5]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        if (toNode.tier >= 3) {
-          const midX = (fromNode.x + toNode.x) / 2, midY = (fromNode.y + toNode.y) / 2;
-          ctx.save();
-          ctx.translate(midX, midY);
-          ctx.rotate(Math.atan2(toNode.y - fromNode.y, toNode.x - fromNode.x));
-          ctx.beginPath();
-          ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5);
-          ctx.closePath();
-          ctx.fillStyle = lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)';
-          ctx.fill();
-          ctx.restore();
-        }
-      });
-      ctx.restore();
-    }
-
-    function drawNodes() {
-      ctx.save();
-      ctx.translate(window.innerWidth / 2, window.innerHeight / 2);
-      ctx.scale(camera.zoom, camera.zoom);
-      ctx.translate(-camera.x, -camera.y);
-
-      const q = searchQuery.trim().toLowerCase();
-      const labelFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Inter", sans-serif';
-      const titleFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Cinzel", serif';
-
-      state.nodes.forEach(node => {
-        const isSelected = node.id === selectedNodeId;
-        const isHovered = node.id === hoveredNodeId;
-        const pillar = PILLARS[node.pillar] || PILLARS.core;
-        const r = getNodeRadius(node);
-        const lit = isNodeActiveOrLit(node);
-        const dispLabel = node.tier === 0 ? '' : getNodeDisplayLabel(node);
-
-        if (q && dispLabel && dispLabel.toLowerCase().includes(q)) {
-          ctx.save();
-          ctx.beginPath(); ctx.arc(node.x, node.y, r + 16, 0, Math.PI * 2);
-          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
-          ctx.setLineDash([5, 4]); ctx.stroke();
-          ctx.restore();
-        }
-
-        if (node.tier === 0) {
-          drawAmethystCore(node.x, node.y, r, isSelected || isHovered);
-        } else if (node.tier === 1) {
-          drawTier1Gemstone(node, isSelected || isHovered);
-        } else if (node.tier === 2) {
-          ctx.save();
-          ctx.translate(node.x, node.y);
-          ctx.shadowColor = pillar.glow; ctx.shadowBlur = isSelected || isHovered ? 18 : 10;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#0f121d'; ctx.fill();
-          ctx.lineWidth = isSelected ? 3 : 2;
-          ctx.strokeStyle = isSelected ? '#fde047' : pillar.color; ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
-          ctx.fillStyle = pillar.color; ctx.fill();
-          ctx.restore();
-        } else if (node.tier === 3) {
-          ctx.save();
-          ctx.translate(node.x, node.y);
-          if (lit) { ctx.shadowColor = pillar.glow; ctx.shadowBlur = 16; }
-          drawArchetypeShape(node.shape, r);
-          ctx.fillStyle = lit ? pillar.dark : '#0f131f'; ctx.fill();
-          ctx.lineWidth = isSelected ? 3 : 2.2;
-          ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#e5be53' : 'rgba(229, 190, 83, 0.55)'; ctx.stroke();
-
-          ctx.shadowBlur = 0;
-          if (node.shape === 'goal') {
-            ctx.beginPath(); ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
-            ctx.fillStyle = lit ? pillar.color : 'rgba(255,255,255,0.12)'; ctx.fill();
-            ctx.lineWidth = 1.6;
-            ctx.strokeStyle = lit ? '#fde68a' : 'rgba(229, 190, 83, 0.55)'; ctx.stroke();
-          } else {
-            ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-            ctx.fillStyle = lit ? pillar.light : 'rgba(255,255,255,0.35)'; ctx.fill();
-          }
-          ctx.restore();
-        } else if (node.tier === 4) {
-          ctx.save();
-          ctx.translate(node.x, node.y);
-          if (lit) { ctx.shadowColor = 'rgba(229, 190, 83, 0.65)'; ctx.shadowBlur = 14; }
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#0d101b'; ctx.fill();
-          ctx.lineWidth = isSelected ? 2.8 : 2;
-          ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)'; ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
-          ctx.fillStyle = lit ? pillar.color : 'rgba(148, 163, 184, 0.4)'; ctx.fill();
-          ctx.restore();
-        } else if (node.tier === 5) {
-          ctx.save();
-          ctx.translate(node.x, node.y);
-          if (lit) { ctx.shadowColor = pillar.glow; ctx.shadowBlur = 22; }
-          const drawHex = (rad) => {
-            ctx.beginPath();
-            for (let i = 0; i < 6; i++) {
-              const a = (-90 + i * 60) * (Math.PI / 180);
-              i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-            }
-            ctx.closePath();
-          };
-          drawHex(r);
-          ctx.fillStyle = lit ? pillar.color : '#111522'; ctx.fill();
-          ctx.lineWidth = isSelected ? 3 : 2;
-          ctx.strokeStyle = isSelected ? '#fde047' : lit ? '#fde68a' : 'rgba(229, 190, 83, 0.5)'; ctx.stroke();
-          drawHex(r * 0.52);
-          ctx.strokeStyle = lit ? '#ffffff' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.2; ctx.stroke();
-          ctx.restore();
-        }
-
-        if (node.tier !== 0 && dispLabel) {
-          ctx.save();
-          ctx.font = node.tier <= 1 ? `700 13.5px ${titleFontFamily}` : `600 12px ${labelFontFamily}`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = node.tier === 1 ? '#f8fafc' : lit ? '#f3efe6' : '#94a3b8';
-          ctx.shadowColor = 'rgba(0,0,0,0.9)';
-          ctx.shadowBlur = 6;
-          ctx.fillText(dispLabel, node.x, node.y + r + 18);
-
-          if (node.tier === 2 && node.role) {
-            ctx.font = `600 10px ${labelFontFamily}`;
-            ctx.fillStyle = pillar.light;
-            const roleTxt = currentLang === 'ar' ? getRoleDisplay(node.role) : node.role.toUpperCase();
-            ctx.fillText(roleTxt, node.x, node.y + r + 32);
-          }
-          ctx.restore();
-        }
-      });
-      ctx.restore();
-    }
-
-    function render(ts) {
-      animTime = ts * 0.001;
-      drawBackground();
-      drawEdges();
-      drawNodes();
-      requestAnimationFrame(render);
-    }
-    requestAnimationFrame(render);
-
-    function findNodeAt(sx, sy) {
-      const w = screenToWorld(sx, sy);
-      for (let i = state.nodes.length - 1; i >= 0; i--) {
-        const n = state.nodes[i], r = getNodeRadius(n) + 6;
-        if ((w.x - n.x) ** 2 + (w.y - n.y) ** 2 <= r * r) return n;
-      }
-      return null;
-    }
-
-    canvas.addEventListener('mousedown', e => {
-      if (e.button !== 0 || !currentUser) return;
-      const hit = findNodeAt(e.clientX, e.clientY);
-
-      if (connectSourceId) {
-        if (hit && hit.id !== connectSourceId && hit.tier >= 3) {
-          if (!state.edges.some(ed => ed.from === connectSourceId && ed.to === hit.id)) {
-            pushUndoSnapshot();
-            state.edges.push({ id: `${connectSourceId}->${hit.id}`, from: connectSourceId, to: hit.id });
-            saveState();
-          }
-        }
-        cancelConnectMode();
-        if (selectedNodeId) openInspector(selectedNodeId);
-        return;
-      }
-
-      if (hit) {
-        selectNode(hit.id);
-        if (!hit.fixed) {
-          draggingNode = hit;
-          dragStartPos = { x: hit.x, y: hit.y };
-          dragStartSnapshot = cloneGraph(state);
-        } else {
-          isPanning = true;
-          panStart = { x: e.clientX, y: e.clientY };
-        }
-      } else {
-        isPanning = true;
-        panStart = { x: e.clientX, y: e.clientY };
-      }
+    // Subtle Starfield
+    state.stars.forEach(s => {
+      if (s.x < minX || s.x > maxX || s.y < minY || s.y > maxY) return;
+      targetCtx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+      targetCtx.beginPath();
+      targetCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      targetCtx.fill();
     });
 
-    canvas.addEventListener('mousemove', e => {
-      if (draggingNode) {
-        const w = screenToWorld(e.clientX, e.clientY);
-        draggingNode.x = w.x; draggingNode.y = w.y;
-        return;
-      }
-      if (isPanning) {
-        camera.x -= (e.clientX - panStart.x) / camera.zoom;
-        camera.y -= (e.clientY - panStart.y) / camera.zoom;
-        panStart = { x: e.clientX, y: e.clientY };
-        return;
-      }
-      const hit = findNodeAt(e.clientX, e.clientY);
-      hoveredNodeId = hit ? hit.id : null;
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
+    // Subtle Constellation Orbit Rings
+    [230, 400].forEach(rad => {
+      targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      targetCtx.lineWidth = 1;
+      targetCtx.setLineDash([6, 8]);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, rad, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
     });
 
-    window.addEventListener('mouseup', () => {
-      if (draggingNode) {
-        if (dragStartPos && (Math.abs(draggingNode.x - dragStartPos.x) > 1 || Math.abs(draggingNode.y - dragStartPos.y) > 1)) {
-          pushUndoSnapshot(dragStartSnapshot);
-        }
-        saveState();
-        draggingNode = null;
-        dragStartPos = null;
-        dragStartSnapshot = null;
-      }
-      isPanning = false;
+    // Hover Lineage Highlighting
+    const activeFocusId = !isExport ? (state.hoveredId || state.selectedId) : null;
+    const lineage = activeFocusId ? getLineageSet(activeFocusId) : null;
+
+    // Draw Edges
+    state.edges.forEach((edge, idx) => {
+      const a = state.nodes.find(n => n.id === edge.from);
+      const b = state.nodes.find(n => n.id === edge.to);
+      if (!a || !b) return;
+      if (Math.max(a.x, b.x) < minX || Math.min(a.x, b.x) > maxX ||
+          Math.max(a.y, b.y) < minY || Math.min(a.y, b.y) > maxY) return;
+
+      const inLineage = !lineage || lineage.edgeSet.has(idx);
+      const pal = PALETTE[b.domain] || PALETTE.core;
+
+      targetCtx.save();
+      targetCtx.globalAlpha = inLineage ? 0.88 : 0.16;
+      targetCtx.strokeStyle = inLineage && lineage ? pal.stroke : 'rgba(148, 163, 184, 0.45)';
+      targetCtx.lineWidth = inLineage && lineage ? 2.6 : 1.5;
+
+      // Subtle curved cosmic tether
+      const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.06;
+      const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.06;
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.quadraticCurveTo(mx, my, b.x, b.y);
+      targetCtx.stroke();
+      targetCtx.restore();
     });
 
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      if (!currentUser) return;
-      const before = screenToWorld(e.clientX, e.clientY);
-      camera.zoom = Math.min(2.6, Math.max(0.28, camera.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
-      const after = screenToWorld(e.clientX, e.clientY);
-      camera.x += before.x - after.x;
-      camera.y += before.y - after.y;
-    }, { passive: false });
+    // Draw Shockwaves (Completion Celebration)
+    state.shockwaves.forEach(sw => {
+      targetCtx.save();
+      targetCtx.strokeStyle = `rgba(251, 191, 36, ${sw.alpha})`;
+      targetCtx.lineWidth = 3;
+      targetCtx.beginPath();
+      targetCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    });
 
-    // Global Keyboard Shortcuts: Undo (Ctrl+Z), Redo (Ctrl+Shift+Z / Ctrl+Y), Delete, Escape
-    window.addEventListener('keydown', e => {
-      if (!currentUser) return;
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-      const isEditingText = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+    // Search Matching
+    const q = state.searchQuery.trim().toLowerCase();
 
-      if (e.key === 'Escape') {
-        cancelConnectMode();
-        closeShapeModal();
-        closeDeleteModal();
-        return;
-      }
+    // Draw Nodes
+    state.nodes.forEach(node => {
+      if (node.x < minX || node.x > maxX || node.y < minY || node.y > maxY) return;
 
-      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'z' && !e.shiftKey) {
-          if (isEditingText) return;
-          e.preventDefault();
-          performUndo();
-          return;
-        }
-        if ((key === 'z' && e.shiftKey) || key === 'y') {
-          if (isEditingText) return;
-          e.preventDefault();
-          performRedo();
-          return;
-        }
-      }
+      const r = getNodeRadius(node.tier);
+      const isCompleted = node.status === 'completed';
+      const pal = isCompleted && node.tier >= 2 ? PALETTE.completed : (PALETTE[node.domain] || PALETTE.core);
+      const inLineage = !lineage || lineage.nodeSet.has(node.id);
+      const isSelected = !isExport && node.id === state.selectedId;
+      const isMatch = q && ((node.titleEn || '').toLowerCase().includes(q) || (node.titleAr || '').toLowerCase().includes(q));
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditingText) {
-        if (selectedNodeId) {
-          const node = state.nodes.find(n => n.id === selectedNodeId);
-          if (node && node.tier >= 3) {
-            e.preventDefault();
-            requestDissolveNode(selectedNodeId);
+      targetCtx.save();
+      targetCtx.globalAlpha = inLineage ? 1 : 0.25;
+
+      // Progress Ring for Tier 1 & 2
+      if (node.tier === 1 || node.tier === 2) {
+        const stats = getDescendantStats(node.id);
+        if (stats.total > 0) {
+          const pct = stats.completed / stats.total;
+          targetCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+          targetCtx.lineWidth = 2.5;
+          targetCtx.beginPath();
+          targetCtx.arc(node.x, node.y, r + 6, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          if (pct > 0) {
+            targetCtx.strokeStyle = '#fbbf24';
+            targetCtx.beginPath();
+            targetCtx.arc(node.x, node.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+            targetCtx.stroke();
           }
         }
       }
-    });
 
-    function cancelConnectMode() {
-      connectSourceId = null;
-      document.getElementById('connectBanner').classList.remove('visible');
-    }
+      // Selection / Search Halo
+      if (isSelected || isMatch) {
+        targetCtx.strokeStyle = isMatch ? '#facc15' : '#ffffff';
+        targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath();
+        targetCtx.arc(node.x, node.y, r + 9, 0, Math.PI * 2);
+        targetCtx.stroke();
+      }
 
-    const inspector = document.getElementById('inspector');
-    const inspectorBody = document.getElementById('inspectorBody');
+      // Gemstone Glow & Fill
+      targetCtx.shadowColor = pal.glow;
+      targetCtx.shadowBlur = isSelected || node.tier <= 1 ? 18 : 10;
+      targetCtx.fillStyle = pal.fill;
+      targetCtx.strokeStyle = pal.stroke;
+      targetCtx.lineWidth = node.tier === 0 ? 2.8 : 2;
 
-    function selectNode(id) {
-      selectedNodeId = id;
-      textEditSnapshotTaken = false;
-      updateHudDeleteButton();
-      openInspector(id);
-    }
+      drawNodeShape(targetCtx, node, r);
+      targetCtx.fill();
+      targetCtx.shadowBlur = 0;
+      targetCtx.stroke();
 
-    function openInspector(id) {
-      const node = state.nodes.find(n => n.id === id);
-      if (!node) return;
-      const tr = t();
-      const pillar = PILLARS[node.pillar] || PILLARS.core;
-      const gemName = getPillarGemDisplay(node.pillar);
-
-      document.getElementById('inspTierDot').style.background = pillar.color;
-      const tierNames = {
-        0: tr.tier0Badge,
-        1: tr.tier1Badge(gemName),
-        2: tr.tier2Badge(getRoleDisplay(node.role || 'Sub-Node')),
-        3: tr.tier3Badge(tr.shapes[node.shape] || 'Shape'),
-        4: tr.tier4Badge,
-        5: tr.tier5Badge(gemName)
-      };
-      document.getElementById('inspTierText').textContent = tierNames[node.tier] || 'NODE';
-      document.getElementById('inspTitle').textContent = getNodeDisplayLabel(node);
-      inspectorBody.innerHTML = '';
-
+      // Carved Pentagram inside Core
       if (node.tier === 0) {
-        const totalShapes = state.nodes.filter(n => n.tier === 3).length;
-        const totalTrials = state.nodes.filter(n => n.tier === 4).length;
-        const doneTrials = state.nodes.filter(n => n.tier === 4 && n.completed).length;
-        const litFragments = state.nodes.filter(n => n.tier === 5 && isNodeActiveOrLit(n)).length;
-
-        inspectorBody.innerHTML = `
-          <p style="font-size:13px; color:var(--text-muted); line-height:1.55;">${getNodeDisplayNotes(node)}</p>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <div class="list-card" style="flex-direction:column; align-items:flex-start; cursor:default;">
-              <span style="font-size:11px; color:var(--text-muted);">${tr.statShapes}</span>
-              <strong style="font-size:18px; color:var(--gold);">${totalShapes}</strong>
-            </div>
-            <div class="list-card" style="flex-direction:column; align-items:flex-start; cursor:default;">
-              <span style="font-size:11px; color:var(--text-muted);">${tr.statTrials}</span>
-              <strong style="font-size:18px; color:#6ee7b7;">${doneTrials} / ${totalTrials}</strong>
-            </div>
-            <div class="list-card" style="flex-direction:column; align-items:flex-start; cursor:default; grid-column:span 2;">
-              <span style="font-size:11px; color:var(--text-muted);">${tr.statFragments}</span>
-              <strong style="font-size:18px; color:#c084fc;">${litFragments}</strong>
-            </div>
-          </div>`;
-      } else if (node.tier === 1) {
-        const subs = state.nodes.filter(n => n.tier === 2 && n.pillar === node.pillar);
-        const arrow = currentLang === 'ar' ? '←' : '→';
-        inspectorBody.innerHTML = `<p style="font-size:13px; color:var(--text-muted); line-height:1.55;">${getNodeDisplayNotes(node)}</p><div><label class="field-label">${tr.lblTriSubNodes}</label><div style="display:flex; flex-direction:column; gap:8px;" id="subNodeList"></div></div>`;
-        const list = document.getElementById('subNodeList');
-        subs.forEach(s => {
-          const item = document.createElement('div');
-          item.className = 'list-card';
-          item.innerHTML = `<span><strong>${getNodeDisplayLabel(s)}</strong></span><span style="font-size:11px; color:var(--gold);">${getRoleDisplay(s.role)} ${arrow}</span>`;
-          item.onclick = () => selectNode(s.id);
-          list.appendChild(item);
-        });
-      } else if (node.tier === 2) {
-        const children = state.edges.filter(e => e.from === node.id).map(e => state.nodes.find(n => n.id === e.to)).filter(Boolean);
-        inspectorBody.innerHTML = `
-          <p style="font-size:13px; color:var(--text-muted); line-height:1.55;">${getNodeDisplayNotes(node)}</p>
-          <button class="btn btn-primary" id="manifestShapeBtn" style="width:100%; justify-content:center; padding:10px;">${tr.btnManifestShape}</button>
-          <div><label class="field-label">${tr.lblActiveShapes(children.length)}</label><div style="display:flex; flex-direction:column; gap:8px;" id="activeShapesList"></div></div>`;
-        document.getElementById('manifestShapeBtn').onclick = () => openShapeModal(node);
-
-        const list = document.getElementById('activeShapesList');
-        if (children.length === 0) {
-          list.innerHTML = `<div style="font-size:12px; color:var(--text-muted); font-style:italic;">${tr.emptyShapes}</div>`;
-        } else {
-          children.forEach(ch => {
-            const sym = SHAPE_SYMBOLS[ch.shape] || '●';
-            const shapeLbl = tr.shapes[ch.shape] || 'Node';
-            const item = document.createElement('div');
-            item.className = 'list-card';
-            item.innerHTML = `<span>${sym} <strong>${escapeHtml(ch.label)}</strong></span><span style="font-size:11px; color:var(--text-muted);">${shapeLbl}</span>`;
-            item.onclick = () => selectNode(ch.id);
-            list.appendChild(item);
-          });
-        }
-      } else if (node.tier >= 3) {
-        const lit = isNodeActiveOrLit(node);
-        const incoming = state.edges.filter(e => e.to === node.id);
-        const outgoing = state.edges.filter(e => e.from === node.id);
-        const inArrow = currentLang === 'ar' ? '→' : '←';
-        const outArrow = currentLang === 'ar' ? '←' : '→';
-
-        inspectorBody.innerHTML = `
-          <div><span class="status-pill ${lit ? 'status-conquered' : 'status-active'}">${lit ? tr.statusLit : tr.statusDormant}</span></div>
-          <div><label class="field-label">${tr.lblTitle}</label><input type="text" id="editLabelInput" class="text-input" value="${escapeHtml(node.label)}" /></div>
-          ${node.tier === 3 ? `<div><label class="field-label">${tr.lblShapeArchetype}</label><select id="editShapeSelect" class="select-input">
-            <option value="path" ${node.shape === 'path' ? 'selected' : ''}>${tr.optPath}</option>
-            <option value="goal" ${node.shape === 'goal' ? 'selected' : ''}>${tr.optGoal}</option>
-            <option value="skill" ${node.shape === 'skill' ? 'selected' : ''}>${tr.optSkill}</option>
-            <option value="trial" ${node.shape === 'trial' ? 'selected' : ''}>${tr.optTrial}</option>
-          </select></div>` : ''}
-          <div><label class="field-label">${tr.lblNotesCriteria}</label><textarea id="editNotesInput" class="textarea-input">${escapeHtml(node.notes || '')}</textarea></div>
-          ${node.tier === 3 || node.tier === 4 ? `<button class="btn ${node.completed ? '' : 'btn-primary'}" id="toggleCompleteBtn" style="width:100%; justify-content:center;">${node.completed ? tr.btnMarkUnconquered : tr.btnMarkConquered}</button>` : ''}
-          <div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
-            <label class="field-label">${tr.lblTrialActions}</label>
-            <button class="btn" id="branchTrialBtn" style="width:100%; justify-content:center;">${tr.btnBranchTrial}</button>
-            <button class="btn" id="branchFragmentBtn" style="width:100%; justify-content:center;">${tr.btnBranchFragment}</button>
-            <button class="btn" id="mergeNodeBtn" style="width:100%; justify-content:center;">${tr.btnMergeNode}</button>
-          </div>
-          <div><label class="field-label">${tr.lblIncoming(incoming.length)}</label><div style="display:flex; flex-direction:column; gap:6px;" id="incomingList"></div></div>
-          <div><label class="field-label">${tr.lblOutgoing(outgoing.length)}</label><div style="display:flex; flex-direction:column; gap:6px;" id="outgoingList"></div></div>
-          <button class="btn btn-danger" id="deleteNodeBtn" style="width:100%; justify-content:center; margin-top:6px;">${tr.btnDissolve}</button>`;
-
-        const labelInp = document.getElementById('editLabelInput');
-        labelInp.onfocus = () => { textEditSnapshotTaken = false; };
-        labelInp.oninput = e => {
-          if (!textEditSnapshotTaken) { pushUndoSnapshot(); textEditSnapshotTaken = true; }
-          node.label = e.target.value;
-          document.getElementById('inspTitle').textContent = node.label;
-          saveState();
-        };
-
-        if (node.tier === 3) {
-          document.getElementById('editShapeSelect').onchange = e => {
-            pushUndoSnapshot();
-            node.shape = e.target.value;
-            saveState();
-            openInspector(node.id);
-          };
-        }
-
-        const notesInp = document.getElementById('editNotesInput');
-        notesInp.onfocus = () => { textEditSnapshotTaken = false; };
-        notesInp.oninput = e => {
-          if (!textEditSnapshotTaken) { pushUndoSnapshot(); textEditSnapshotTaken = true; }
-          node.notes = e.target.value;
-          saveState();
-        };
-
-        const toggleBtn = document.getElementById('toggleCompleteBtn');
-        if (toggleBtn) toggleBtn.onclick = () => {
-          pushUndoSnapshot();
-          node.completed = !node.completed;
-          saveState();
-          openInspector(node.id);
-        };
-
-        document.getElementById('branchTrialBtn').onclick = () => spawnChildNode(node, 4);
-        document.getElementById('branchFragmentBtn').onclick = () => spawnChildNode(node, 5);
-        document.getElementById('mergeNodeBtn').onclick = () => { connectSourceId = node.id; document.getElementById('connectBanner').classList.add('visible'); };
-
-        const incList = document.getElementById('incomingList');
-        incoming.forEach(ed => {
-          const src = state.nodes.find(n => n.id === ed.from);
-          if (!src) return;
-          const row = document.createElement('div');
-          row.className = 'list-card'; row.style.padding = '6px 10px';
-          row.innerHTML = `<span style="font-size:12px;">${inArrow} ${escapeHtml(getNodeDisplayLabel(src))}</span>`;
-          row.onclick = () => selectNode(src.id);
-          incList.appendChild(row);
-        });
-
-        const outList = document.getElementById('outgoingList');
-        outgoing.forEach(ed => {
-          const dst = state.nodes.find(n => n.id === ed.to);
-          if (!dst) return;
-          const row = document.createElement('div');
-          row.className = 'list-card'; row.style.padding = '6px 10px';
-          row.innerHTML = `<span style="font-size:12px;">${outArrow} ${escapeHtml(getNodeDisplayLabel(dst))}</span>`;
-          const sever = document.createElement('button');
-          sever.className = 'btn btn-danger'; sever.style.padding = '2px 6px'; sever.style.fontSize = '10px'; sever.textContent = tr.btnSever;
-          sever.onclick = ev => {
-            ev.stopPropagation();
-            pushUndoSnapshot();
-            state.edges = state.edges.filter(x => x.id !== ed.id);
-            saveState();
-            openInspector(node.id);
-          };
-          row.appendChild(sever);
-          row.onclick = () => selectNode(dst.id);
-          outList.appendChild(row);
-        });
-
-        document.getElementById('deleteNodeBtn').onclick = () => requestDissolveNode(node.id);
+        targetCtx.strokeStyle = 'rgba(233, 213, 255, 0.65)';
+        targetCtx.lineWidth = 1.6;
+        drawPentagram(targetCtx, node.x, node.y, r * 0.76);
+        targetCtx.stroke();
       }
-      inspector.classList.add('open');
-    }
 
-    function spawnChildNode(parentNode, targetTier) {
-      pushUndoSnapshot();
-      const angle = Math.atan2(parentNode.y, parentNode.x) + (Math.random() - 0.5) * 0.55;
-      const id = 'node_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-      const gemName = getPillarGemDisplay(parentNode.pillar);
-      const newNode = {
-        id, tier: targetTier, pillar: parentNode.pillar,
-        label: targetTier === 5 ? t().newFragmentDefault(gemName) : t().newTrialDefault,
-        notes: '', x: parentNode.x + Math.cos(angle) * 115, y: parentNode.y + Math.sin(angle) * 115,
-        completed: false, fixed: false
-      };
-      state.nodes.push(newNode);
-      state.edges.push({ id: `${parentNode.id}->${newNode.id}`, from: parentNode.id, to: newNode.id });
-      saveState(); selectNode(newNode.id);
-    }
+      // Semantic Zoom Labels with Dark Pill Backdrop (Prevents Overlapping Clutter)
+      const showLabel = node.tier <= 2 || state.cam.zoom >= 0.68 || isSelected || isMatch;
+      if (showLabel) {
+        const label = state.lang === 'ar' ? (node.titleAr || node.titleEn) : (node.titleEn || node.titleAr);
+        const fontSize = node.tier === 0 ? 14 : node.tier === 1 ? 13 : 11.5;
+        targetCtx.font = `700 ${fontSize}px 'Segoe UI', Tahoma, sans-serif`;
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'top';
 
-    const shapeModal = document.getElementById('shapeModal');
-    function openShapeModal(subNode) {
-      pendingSubNodeId = subNode.id;
-      document.getElementById('shapeModalTitle').textContent = `${t().modalTitlePrefix} ${getNodeDisplayLabel(subNode)}`;
-      document.getElementById('newShapeName').value = '';
-      document.getElementById('newShapeNotes').value = '';
-      shapeModal.classList.add('open');
-      setTimeout(() => document.getElementById('newShapeName').focus(), 50);
-    }
-    function closeShapeModal() { shapeModal.classList.remove('open'); pendingSubNodeId = null; }
+        const textW = targetCtx.measureText(label).width;
+        const ty = node.y + r + 8;
 
-    document.querySelectorAll('.archetype-option').forEach(opt => {
-      opt.addEventListener('click', () => {
-        document.querySelectorAll('.archetype-option').forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        selectedArchetype = opt.dataset.shape;
-      });
+        targetCtx.fillStyle = 'rgba(7, 9, 19, 0.78)';
+        targetCtx.beginPath();
+        targetCtx.roundRect(node.x - textW / 2 - 6, ty - 2, textW + 12, fontSize + 6, 6);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = isCompleted ? '#fde68a' : '#f1f5f9';
+        targetCtx.fillText(label, node.x, ty + 1);
+      }
+
+      targetCtx.restore();
     });
 
-    document.getElementById('closeShapeModal').onclick = closeShapeModal;
-    document.getElementById('cancelShapeBtn').onclick = closeShapeModal;
+    targetCtx.restore();
+  }
 
-    document.getElementById('confirmShapeBtn').onclick = () => {
-      const sub = state.nodes.find(n => n.id === pendingSubNodeId);
-      if (!sub) return;
-      pushUndoSnapshot();
-      const rawName = document.getElementById('newShapeName').value.trim();
-      const label = rawName || (t().shapes[selectedArchetype] || 'Node');
-      const notes = document.getElementById('newShapeNotes').value.trim();
+  function renderMinimap() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    miniCtx.clearRect(0, 0, mw, mh);
+    miniCtx.fillStyle = '#060812';
+    miniCtx.fillRect(0, 0, mw, mh);
 
-      const existingCount = state.edges.filter(e => e.from === sub.id).length;
-      const angle = Math.atan2(sub.y, sub.x) + ((existingCount % 2 === 0 ? 1 : -1) * Math.ceil(existingCount / 2)) * 0.28;
-      const id = 'shape_' + Date.now();
-      const newShapeNode = {
-        id, tier: 3, pillar: sub.pillar, shape: selectedArchetype, label, notes,
-        x: sub.x + Math.cos(angle) * 135, y: sub.y + Math.sin(angle) * 135,
-        completed: false, fixed: false
-      };
-      state.nodes.push(newShapeNode);
-      state.edges.push({ id: `${sub.id}->${newShapeNode.id}`, from: sub.id, to: newShapeNode.id });
-      saveState(); closeShapeModal(); selectNode(newShapeNode.id);
-    };
+    const scale = 0.14;
+    miniCtx.save();
+    miniCtx.translate(mw / 2, mh / 2);
 
-    document.getElementById('closeInspectorBtn').onclick = () => {
-      inspector.classList.remove('open');
-      selectedNodeId = null;
-      updateHudDeleteButton();
-    };
-    document.getElementById('resetViewBtn').onclick = () => { camera = { x: 0, y: 0, zoom: 0.92 }; };
-    document.getElementById('searchInput').oninput = e => { searchQuery = e.target.value; };
+    // Edges
+    miniCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    miniCtx.lineWidth = 1;
+    state.edges.forEach(e => {
+      const a = state.nodes.find(n => n.id === e.from);
+      const b = state.nodes.find(n => n.id === e.to);
+      if (!a || !b) return;
+      miniCtx.beginPath();
+      miniCtx.moveTo(a.x * scale, a.y * scale);
+      miniCtx.lineTo(b.x * scale, b.y * scale);
+      miniCtx.stroke();
+    });
 
-    document.getElementById('exportBtn').onclick = () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `mot-${currentUser || 'traveler'}-map.json`; a.click();
-      URL.revokeObjectURL(url);
-    };
-    document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
-    document.getElementById('importFile').onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-            pushUndoSnapshot();
-            state = migrateGraphData(parsed);
-            saveState();
-            inspector.classList.remove('open');
-            selectedNodeId = null;
-            updateHudDeleteButton();
-          }
-        } catch (err) { alert(t().alertInvalidJson); }
-      };
-      reader.readAsText(file);
-    };
-    document.getElementById('resetDataBtn').onclick = () => {
-      if (confirm(t().confirmReset(currentUser))) {
-        pushUndoSnapshot();
-        state = buildDefaultGraph();
-        saveState();
-        inspector.classList.remove('open');
-        selectedNodeId = null;
-        updateHudDeleteButton();
-      }
-    };
+    // Nodes
+    state.nodes.forEach(n => {
+      const pal = PALETTE[n.domain] || PALETTE.core;
+      miniCtx.fillStyle = pal.stroke;
+      miniCtx.beginPath();
+      miniCtx.arc(n.x * scale, n.y * scale, n.tier <= 1 ? 3.5 : 2.2, 0, Math.PI * 2);
+      miniCtx.fill();
+    });
 
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    // Camera Viewport Box
+    const vw = (window.innerWidth / state.cam.zoom) * scale;
+    const vh = (window.innerHeight / state.cam.zoom) * scale;
+    miniCtx.strokeStyle = '#a855f7';
+    miniCtx.lineWidth = 1.5;
+    miniCtx.strokeRect(state.cam.x * scale - vw / 2, state.cam.y * scale - vh / 2, vw, vh);
+
+    miniCtx.restore();
+  }
+
+  function animationLoop() {
+    // Smooth Camera Interpolation
+    const dx = state.cam.targetX - state.cam.x;
+    const dy = state.cam.targetY - state.cam.y;
+    const dz = state.cam.targetZoom - state.cam.zoom;
+
+    if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1 || Math.abs(dz) > 0.0005) {
+      state.cam.x += dx * 0.16;
+      state.cam.y += dy * 0.16;
+      state.cam.zoom += dz * 0.18;
+      document.getElementById('zoom-label').textContent = `${Math.round(state.cam.zoom * 100)}%`;
+      state.needsRender = true;
     }
 
-    // Initialize language & restore session
-    applyLanguage(currentLang);
-    (function initAuth() {
-      const savedSession = localStorage.getItem(SESSION_KEY);
-      const accounts = getAccounts();
-      if (savedSession && accounts[savedSession]) {
-        enterSession(savedSession);
-      } else {
-        refreshSavedAccountsUI();
+    // Shockwave Updates
+    if (state.shockwaves.length) {
+      state.shockwaves.forEach(sw => { sw.r += 3.5; sw.alpha -= 0.025; });
+      state.shockwaves = state.shockwaves.filter(sw => sw.alpha > 0);
+      state.needsRender = true;
+    }
+
+    if (state.needsRender) {
+      renderScene(ctx, window.innerWidth, window.innerHeight, false);
+      renderMinimap();
+      state.needsRender = false;
+    }
+    requestAnimationFrame(animationLoop);
+  }
+
+  /* ==================== HIT TESTING & POINTER / TOUCH EVENTS ==================== */
+  function hitTestNode(wx, wy) {
+    // Adaptive Hitbox Padding when zoomed out
+    const extraPad = Math.max(6, 14 / state.cam.zoom);
+    for (let i = state.nodes.length - 1; i >= 0; i--) {
+      const n = state.nodes[i];
+      const r = getNodeRadius(n.tier) + extraPad;
+      if (Math.hypot(wx - n.x, wy - n.y) <= r) return n;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (state.pointers.size === 2) {
+      const pts = Array.from(state.pointers.values());
+      state.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      state.initialPinchZoom = state.cam.targetZoom;
+      state.draggingId = null;
+      state.isPanning = false;
+      return;
+    }
+
+    const wPos = screenToWorld(e.clientX, e.clientY);
+    const hit = hitTestNode(wPos.x, wPos.y);
+    state.lastPointer = { x: e.clientX, y: e.clientY };
+
+    // Handle Link / Merge Mode
+    if (state.connectSourceId) {
+      if (hit && hit.id !== state.connectSourceId) {
+        toggleEdgeConnection(state.connectSourceId, hit.id);
       }
-    })();
-  </script>
+      state.connectSourceId = null;
+      document.getElementById('btn-connect-mode').classList.remove('active-toggle');
+      markDirty();
+      return;
+    }
+
+    if (hit) {
+      selectNode(hit.id);
+      if (hit.tier >= 2) {
+        pushHistory();
+        state.draggingId = hit.id;
+      }
+    } else {
+      state.isPanning = true;
+      closeInspector();
+    }
+    markDirty();
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (state.pointers.has(e.pointerId)) {
+      state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Pinch-to-Zoom on Mobile/Touch
+    if (state.pointers.size === 2 && state.initialPinchDist) {
+      const pts = Array.from(state.pointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const scale = dist / state.initialPinchDist;
+      state.cam.targetZoom = Math.min(2.6, Math.max(0.28, state.initialPinchZoom * scale));
+      markDirty();
+      return;
+    }
+
+    const wPos = screenToWorld(e.clientX, e.clientY);
+
+    if (state.draggingId) {
+      const node = state.nodes.find(n => n.id === state.draggingId);
+      if (node) {
+        node.x = wPos.x;
+        node.y = wPos.y;
+        markDirty();
+      }
+      return;
+    }
+
+    if (state.isPanning) {
+      const dx = (e.clientX - state.lastPointer.x) / state.cam.zoom;
+      const dy = (e.clientY - state.lastPointer.y) / state.cam.zoom;
+      state.cam.x -= dx;
+      state.cam.y -= dy;
+      state.cam.targetX = state.cam.x;
+      state.cam.targetY = state.cam.y;
+      state.lastPointer = { x: e.clientX, y: e.clientY };
+      markDirty();
+      return;
+    }
+
+    // Hover Lineage Detection
+    const hit = hitTestNode(wPos.x, wPos.y);
+    const newHover = hit ? hit.id : null;
+    if (newHover !== state.hoveredId) {
+      state.hoveredId = newHover;
+      canvas.style.cursor = newHover ? 'pointer' : 'grab';
+      markDirty();
+    }
+  });
+
+  function endPointer(e) {
+    state.pointers.delete(e.pointerId);
+    if (state.pointers.size < 2) state.initialPinchDist = null;
+    if (state.draggingId) {
+      saveUserMap();
+      state.draggingId = null;
+    }
+    state.isPanning = false;
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.cam.targetZoom = Math.min(2.6, Math.max(0.28, state.cam.targetZoom * factor));
+    markDirty();
+  }, { passive: false });
+
+  // Minimap Click Navigation
+  miniCanvas.addEventListener('pointerdown', e => {
+    const rect = miniCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (miniCanvas.width / rect.width) - miniCanvas.width / 2;
+    const my = (e.clientY - rect.top) * (miniCanvas.height / rect.height) - miniCanvas.height / 2;
+    state.cam.targetX = mx / 0.14;
+    state.cam.targetY = my / 0.14;
+    markDirty();
+  });
+
+  /* ==================== NODE OPERATIONS & INSPECTOR ==================== */
+  function selectNode(id) {
+    state.selectedId = id;
+    const node = state.nodes.find(n => n.id === id);
+    if (!node) return;
+
+    const insp = document.getElementById('inspector');
+    insp.classList.add('open');
+
+    const pal = PALETTE[node.domain] || PALETTE.core;
+    const badge = document.getElementById('insp-archetype-badge');
+    badge.textContent = `${node.archetype} • TIER ${node.tier}`;
+    badge.style.background = pal.fill;
+    badge.style.color = '#fff';
+
+    document.getElementById('edit-title-en').value = node.titleEn || '';
+    document.getElementById('edit-title-ar').value = node.titleAr || '';
+    document.getElementById('edit-notes').value = node.notes || '';
+    document.getElementById('edit-status').value = node.status || 'active';
+
+    document.getElementById('status-field').style.display = node.tier >= 2 ? 'block' : 'none';
+    document.getElementById('btn-delete-node').disabled = node.tier <= 1;
+
+    focusOnNode(node);
+    markDirty();
+  }
+
+  function closeInspector() {
+    state.selectedId = null;
+    document.getElementById('inspector').classList.remove('open');
+    markDirty();
+  }
+
+  function toggleEdgeConnection(fromId, toId) {
+    const existingIdx = state.edges.findIndex(e =>
+      (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId)
+    );
+    if (existingIdx !== -1) {
+      pushHistory();
+      state.edges.splice(existingIdx, 1);
+      saveUserMap();
+      showToast(t('toastDisconnected'));
+      return;
+    }
+
+    if (wouldCreateCycle(fromId, toId)) {
+      showToast(t('toastCycle'));
+      return;
+    }
+
+    pushHistory();
+    state.edges.push({ from: fromId, to: toId });
+    saveUserMap();
+    showToast(t('toastConnected'));
+  }
+
+  function branchNewTrial() {
+    const parent = state.nodes.find(n => n.id === state.selectedId);
+    if (!parent) return;
+
+    pushHistory();
+    const newTier = Math.min(parent.tier + 1, 5);
+    const archetype = newTier === 2 ? 'GOAL' : newTier === 3 ? 'SKILL' : 'TRIAL';
+    const baseAngle = Math.atan2(parent.y, parent.x) + (Math.random() - 0.5) * 0.9;
+    const dist = 125;
+
+    const newNode = {
+      id: 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      tier: newTier,
+      archetype,
+      domain: parent.domain,
+      x: parent.x + Math.cos(baseAngle) * dist,
+      y: parent.y + Math.sin(baseAngle) * dist,
+      titleEn: `New ${archetype[0] + archetype.slice(1).toLowerCase()}`,
+      titleAr: newTier === 3 ? 'مهارة جديدة' : 'اختبار جديد',
+      notes: '',
+      status: 'active'
+    };
+
+    state.nodes.push(newNode);
+    state.edges.push({ from: parent.id, to: newNode.id });
+    resolveCollisions(16);
+    saveUserMap();
+    selectNode(newNode.id);
+  }
+
+  // Cascading Subtree Deletion
+  function deleteBranch() {
+    const target = state.nodes.find(n => n.id === state.selectedId);
+    if (!target || target.tier <= 1) {
+      showToast(t('toastProtected'));
+      return;
+    }
+    if (!confirm(t('confirmDelete'))) return;
+
+    pushHistory();
+    const toRemove = new Set([target.id]);
+    let added = true;
+    while (added) {
+      added = false;
+      state.edges.forEach(e => {
+        if (toRemove.has(e.from) && !toRemove.has(e.to)) {
+          // Only delete child if it has no other surviving parent
+          const otherParents = state.edges.filter(oe => oe.to === e.to && !toRemove.has(oe.from));
+          if (otherParents.length === 0) {
+            toRemove.add(e.to);
+            added = true;
+          }
+        }
+      });
+    }
+
+    state.nodes = state.nodes.filter(n => !toRemove.has(n.id));
+    state.edges = state.edges.filter(e => !toRemove.has(e.from) && !toRemove.has(e.to));
+    closeInspector();
+    saveUserMap();
+    markDirty();
+  }
+
+  /* ==================== EXPORT PNG & JSON ==================== */
+  function exportHighResPNG() {
+    const off = document.createElement('canvas');
+    off.width = 2400;
+    off.height = 1600;
+    const octx = off.getContext('2d');
+
+    const prevCam = { ...state.cam };
+    state.cam.x = 0; state.cam.y = 0; state.cam.zoom = 1.35;
+    renderScene(octx, off.width, off.height, true);
+    Object.assign(state.cam, prevCam);
+
+    // Watermark Signature
+    octx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+    octx.font = '600 22px Segoe UI, sans-serif';
+    octx.fillText(`MoT : Map Of Trials • ${state.currentUser || 'Constellation'}`, 40, off.height - 36);
+
+    const link = document.createElement('a');
+    link.download = `MoT-Constellation-${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = off.toDataURL('image/png');
+    link.click();
+    showToast(t('toastPng'));
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify({ version: 'mot-v2.0', nodes: state.nodes, edges: state.edges }, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.download = `mot-backup-${state.currentUser}-${new Date().toISOString().slice(0, 10)}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    state.editsSinceBackup = 0;
+    document.getElementById('backup-banner').style.display = 'none';
+    showToast(t('toastSaved'));
+  }
+
+  /* ==================== UI WIRING & LOCALIZATION ==================== */
+  function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key; }
+
+  function applyLanguage() {
+    document.body.classList.toggle('rtl', state.lang === 'ar');
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.getElementById('search-input').placeholder = t('searchPlaceholder');
+    document.getElementById('backup-msg').textContent = t('backupMsg');
+    localStorage.setItem('mot_lang', state.lang);
+    markDirty();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // Inspector Live Inputs
+  ['edit-title-en', 'edit-title-ar', 'edit-notes'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      const node = state.nodes.find(n => n.id === state.selectedId);
+      if (!node) return;
+      if (id === 'edit-title-en') node.titleEn = e.target.value;
+      if (id === 'edit-title-ar') node.titleAr = e.target.value;
+      if (id === 'edit-notes') node.notes = e.target.value;
+      saveUserMap();
+      markDirty();
+    });
+  });
+
+  document.getElementById('edit-status').addEventListener('change', e => {
+    const node = state.nodes.find(n => n.id === state.selectedId);
+    if (!node) return;
+    pushHistory();
+    node.status = e.target.value;
+    if (node.status === 'completed') {
+      state.shockwaves.push({ x: node.x, y: node.y, r: getNodeRadius(node.tier), alpha: 0.95 });
+    }
+    saveUserMap();
+    markDirty();
+  });
+
+  // Search Input & Enter Camera Focus
+  const searchInput = document.getElementById('search-input');
+  searchInput.addEventListener('input', e => {
+    state.searchQuery = e.target.value;
+    markDirty();
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && state.searchQuery.trim()) {
+      const q = state.searchQuery.trim().toLowerCase();
+      const match = state.nodes.find(n =>
+        (n.titleEn || '').toLowerCase().includes(q) || (n.titleAr || '').toLowerCase().includes(q)
+      );
+      if (match) selectNode(match.id);
+      else showToast(t('toastNoMatch'));
+    }
+  });
+
+  // Top & Side Controls
+  document.getElementById('btn-undo').addEventListener('click', undo);
+  document.getElementById('btn-redo').addEventListener('click', redo);
+  document.getElementById('btn-layout').addEventListener('click', autoArrangeBranches);
+  document.getElementById('btn-export-png').addEventListener('click', exportHighResPNG);
+  document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+  document.getElementById('banner-save-btn').addEventListener('click', exportJSON);
+  document.getElementById('banner-dismiss-btn').addEventListener('click', () => {
+    document.getElementById('backup-banner').style.display = 'none';
+    state.editsSinceBackup = 0;
+  });
+
+  document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (Array.isArray(data.nodes) && Array.isArray(data.edges)) {
+          pushHistory();
+          state.nodes = data.nodes;
+          state.edges = data.edges;
+          saveUserMap();
+          closeInspector();
+          markDirty();
+          showToast(t('toastSaved'));
+        }
+      } catch { alert('Invalid JSON backup file.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('btn-lang').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'ar' : 'en';
+    applyLanguage();
+  });
+
+  document.getElementById('btn-add-child').addEventListener('click', branchNewTrial);
+  document.getElementById('btn-delete-node').addEventListener('click', deleteBranch);
+  document.getElementById('btn-close-insp').addEventListener('click', closeInspector);
+  document.getElementById('btn-focus-node').addEventListener('click', () => {
+    const n = state.nodes.find(x => x.id === state.selectedId);
+    if (n) focusOnNode(n, 1.25);
+  });
+
+  document.getElementById('btn-connect-mode').addEventListener('click', () => {
+    if (!state.selectedId) return;
+    state.connectSourceId = state.selectedId;
+    document.getElementById('btn-connect-mode').classList.add('active-toggle');
+    showToast(t('toastSelectTarget'));
+  });
+
+  // Zoom Controls
+  document.getElementById('btn-zoom-in').addEventListener('click', () => {
+    state.cam.targetZoom = Math.min(2.6, state.cam.targetZoom * 1.22); markDirty();
+  });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => {
+    state.cam.targetZoom = Math.max(0.28, state.cam.targetZoom * 0.82); markDirty();
+  });
+  document.getElementById('btn-reset-view').addEventListener('click', () => {
+    state.cam.targetX = 0; state.cam.targetY = 0; state.cam.targetZoom = 0.92; markDirty();
+  });
+
+  // Keyboard Shortcuts
+  window.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+    if (e.key === 'Escape') {
+      state.connectSourceId = null;
+      document.getElementById('btn-connect-mode').classList.remove('active-toggle');
+      closeInspector();
+    }
+  });
+
+  /* ==================== AUTH FLOW ==================== */
+  let authMode = 'login';
+  const tabLogin = document.getElementById('tab-login');
+  const tabReg = document.getElementById('tab-register');
+  const authErr = document.getElementById('auth-error');
+
+  tabLogin.addEventListener('click', () => {
+    authMode = 'login'; tabLogin.classList.add('active'); tabReg.classList.remove('active'); authErr.textContent = '';
+  });
+  tabReg.addEventListener('click', () => {
+    authMode = 'register'; tabReg.classList.add('active'); tabLogin.classList.remove('active'); authErr.textContent = '';
+  });
+
+  async function handleAuth() {
+    const user = document.getElementById('auth-user').value.trim();
+    const pass = document.getElementById('auth-pass').value;
+    if (!user || !pass) { authErr.textContent = 'Username and password required.'; return; }
+
+    const users = getUsers();
+    const hash = await hashPassword(pass);
+
+    if (authMode === 'register') {
+      if (users[user]) { authErr.textContent = 'Username already exists.'; return; }
+      users[user] = hash;
+      localStorage.setItem('mot_users', JSON.stringify(users));
+      startSession(user);
+    } else {
+      if (!users[user] || users[user] !== hash) {
+        authErr.textContent = 'Invalid username or password.'; return;
+      }
+      startSession(user);
+    }
+  }
+
+  function startSession(username) {
+    state.currentUser = username;
+    localStorage.setItem('mot_session', username);
+    document.getElementById('user-chip').textContent = `• ${username}`;
+    document.getElementById('auth-overlay').classList.add('hidden');
+    loadUserMap(username);
+    updateUndoRedoButtons();
+    markDirty();
+  }
+
+  document.getElementById('auth-submit').addEventListener('click', handleAuth);
+  document.getElementById('auth-pass').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    localStorage.removeItem('mot_session');
+    state.currentUser = null;
+    closeInspector();
+    document.getElementById('auth-overlay').classList.remove('hidden');
+  });
+
+  /* ==================== INIT ==================== */
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  initStarfield();
+  applyLanguage();
+
+  const savedSession = localStorage.getItem('mot_session');
+  if (savedSession && getUsers()[savedSession]) {
+    startSession(savedSession);
+  }
+  requestAnimationFrame(animationLoop);
+})();
+</script>
 </body>
 </html>
+mot-v2.0.html
+Displaying mot-v2.0.html.
