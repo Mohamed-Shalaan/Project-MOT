@@ -352,10 +352,10 @@
         btnForge: 'Forge Profile & Enter',
         btnResetPass: 'Reset Passphrase & Enter',
         noNotesTooltip: 'No notes added yet.',
-        ctxActivate: 'Activate (Glow & Dim Others)',
-        ctxDeactivate: 'Deactivate Focus',
-        ctxSuccess: 'Success (Green Glow)',
-        ctxFail: 'Fail (Red Glow)',
+        ctxActivate: 'Activate',
+        ctxDeactivate: 'Deactivate',
+        ctxSuccess: 'Success',
+        ctxFail: 'Fail',
         ctxIncreaseSize: 'Increase Size (+)',
         ctxDecreaseSize: 'Decrease Size (-)',
         lblSavedAccounts: 'Profiles on This Device',
@@ -477,10 +477,10 @@
         btnForge: 'إنشاء الملف والدخول',
         btnResetPass: 'تحديث كلمة المرور والدخول',
         noNotesTooltip: 'لا توجد ملاحظات مسجلة لهذه العقدة.',
-        ctxActivate: 'تفعيل (إضاءة وتعتيم الباقي)',
-        ctxDeactivate: 'إلغاء التركيز',
-        ctxSuccess: 'نجاح (إضاءة خضراء)',
-        ctxFail: 'فشل (إضاءة حمراء)',
+        ctxActivate: 'تفعيل (Activate)',
+        ctxDeactivate: 'إلغاء التفعيل (Deactivate)',
+        ctxSuccess: 'نجاح (Success)',
+        ctxFail: 'فشل (Fail)',
         ctxIncreaseSize: 'تكبير العقدة (+)',
         ctxDecreaseSize: 'تصغير العقدة (-)',
         lblSavedAccounts: 'الملفات المحفوظة على هذا الجهاز',
@@ -1174,14 +1174,34 @@
     }
 
     function getNodeVisualPalette(node) {
-      const base = PILLARS[node.pillar] || PILLARS.core;
-      if (node.outcome === 'success') {
-        return { color: '#10b981', glow: 'rgba(16, 185, 129, 0.75)', light: '#6ee7b7', dark: '#064e3b' };
-      }
-      if (node.outcome === 'fail') {
-        return { color: '#ef4444', glow: 'rgba(239, 68, 68, 0.75)', light: '#fca5a5', dark: '#7f1d1d' };
-      }
-      return base;
+      return PILLARS[node.pillar] || PILLARS.core;
+    }
+
+    function drawOutcomeMistBelowNode(node, r) {
+      if (!node.outcome) return;
+      const isSuccess = node.outcome === 'success';
+      const mistColor = isSuccess ? '#10b981' : '#ef4444';
+      const mistRgbaInner = isSuccess ? 'rgba(16, 185, 129, 0.48)' : 'rgba(239, 68, 68, 0.48)';
+      const mistRgbaMid = isSuccess ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
+
+      ctx.save();
+      ctx.translate(node.x, node.y + r + 24);
+      const rx = Math.max(24, r * 1.15);
+      const ry = Math.max(10, r * 0.42);
+      ctx.scale(1, ry / rx);
+
+      const grad = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx * 1.15);
+      grad.addColorStop(0, mistRgbaInner);
+      grad.addColorStop(0.55, mistRgbaMid);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.shadowColor = mistColor;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     function isNodeActiveOrLit(node) {
@@ -1441,27 +1461,27 @@
         if (!fromNode || !toNode) return;
 
         const pillar = getNodeVisualPalette(toNode);
-        const lit = isNodeActiveOrLit(fromNode) && isNodeActiveOrLit(toNode);
+        const isDeactivatedTarget = toNode.focusState === 'deactivated';
+        const lit = !isDeactivatedTarget && isNodeActiveOrLit(fromNode) && isNodeActiveOrLit(toNode);
         const isMajor = toNode.tier <= 2;
-        const hasFocus = !!activatedNodeId;
-        const isFocusedEdge = hasFocus && (fromNode.id === activatedNodeId || toNode.id === activatedNodeId);
+        const isIncomingToActivated = !!activatedNodeId && toNode.id === activatedNodeId;
 
         ctx.save();
-        if (hasFocus && !isFocusedEdge) {
-          ctx.globalAlpha = 0.14;
+        if (isDeactivatedTarget && !isIncomingToActivated) {
+          ctx.globalAlpha = 0.16;
         }
 
         ctx.beginPath();
         ctx.moveTo(fromNode.x, fromNode.y);
         ctx.lineTo(toNode.x, toNode.y);
 
-        if (lit || isFocusedEdge || toNode.outcome) {
+        if (isIncomingToActivated || lit) {
           ctx.save();
-          const strokeCol = toNode.outcome ? pillar.color : (isMajor ? pillar.color : '#e5be53');
-          ctx.shadowColor = isFocusedEdge ? pillar.color : (isMajor ? pillar.color : 'rgba(229, 190, 83, 0.7)');
-          ctx.shadowBlur = isFocusedEdge ? 22 : (isMajor ? 14 : 10);
+          const strokeCol = isIncomingToActivated ? pillar.color : (isMajor ? pillar.color : '#e5be53');
+          ctx.shadowColor = isIncomingToActivated ? pillar.color : (isMajor ? pillar.color : 'rgba(229, 190, 83, 0.7)');
+          ctx.shadowBlur = isIncomingToActivated ? 24 : (isMajor ? 14 : 10);
           ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = isFocusedEdge ? 3.6 : (isMajor ? 3 : 2.2);
+          ctx.lineWidth = isIncomingToActivated ? 3.8 : (isMajor ? 3 : 2.2);
           ctx.setLineDash([]);
           ctx.stroke();
           ctx.restore();
@@ -1486,7 +1506,7 @@
           ctx.beginPath();
           ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5);
           ctx.closePath();
-          ctx.fillStyle = toNode.outcome ? pillar.color : (lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)');
+          ctx.fillStyle = isIncomingToActivated ? pillar.color : (lit ? '#e5be53' : 'rgba(148, 163, 184, 0.5)');
           ctx.fill();
           ctx.restore();
         }
@@ -1505,21 +1525,11 @@
       const labelFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Inter", sans-serif';
       const titleFontFamily = currentLang === 'ar' ? '"Cairo", sans-serif' : '"Cinzel", serif';
 
-      const hasFocus = !!activatedNodeId;
-      const connectedToActivated = new Set();
-      if (hasFocus) {
-        connectedToActivated.add(activatedNodeId);
-        state.edges.forEach(ed => {
-          if (ed.from === activatedNodeId) connectedToActivated.add(ed.to);
-          if (ed.to === activatedNodeId) connectedToActivated.add(ed.from);
-        });
-      }
-
       state.nodes.forEach(node => {
         const isSelected = node.id === selectedNodeId;
         const isHovered = node.id === hoveredNodeId;
-        const isActivated = node.id === activatedNodeId;
-        const isDimmed = hasFocus && !connectedToActivated.has(node.id);
+        const isActivated = node.focusState === 'activated' || node.id === activatedNodeId;
+        const isDimmed = !isActivated && node.focusState === 'deactivated';
         const pillar = getNodeVisualPalette(node);
         const r = getNodeRadius(node);
         const lit = isNodeActiveOrLit(node);
@@ -1533,6 +1543,8 @@
           ctx.restore();
         }
 
+        drawOutcomeMistBelowNode(node, r);
+
         ctx.save();
         if (isDimmed) ctx.globalAlpha = 0.18;
         if (isActivated) {
@@ -1540,8 +1552,8 @@
           ctx.beginPath(); ctx.arc(node.x, node.y, r + 15, 0, Math.PI * 2);
           ctx.strokeStyle = pillar.color;
           ctx.shadowColor = pillar.color;
-          ctx.shadowBlur = 22;
-          ctx.lineWidth = 2.5;
+          ctx.shadowBlur = 24;
+          ctx.lineWidth = 2.6;
           ctx.stroke();
           ctx.restore();
         }
@@ -1726,18 +1738,35 @@
     function openContextMenu(node, sx, sy) {
       hideHoverTooltip();
       const tr = t();
-      const isAct = activatedNodeId === node.id;
+      const isAct = node.focusState === 'activated' || activatedNodeId === node.id;
+      const isDeact = !isAct && node.focusState === 'deactivated';
       nodeContextMenu.innerHTML = '';
 
       const actBtn = document.createElement('button');
       actBtn.type = 'button';
       actBtn.className = 'ctx-item' + (isAct ? ' active-state' : '');
-      actBtn.innerHTML = `<span>${isAct ? tr.ctxDeactivate : tr.ctxActivate}</span><span>✦</span>`;
+      actBtn.innerHTML = `<span>${tr.ctxActivate}</span><span>✦</span>`;
       actBtn.onclick = () => {
-        activatedNodeId = isAct ? null : node.id;
+        pushUndoSnapshot();
+        node.focusState = 'activated';
+        activatedNodeId = node.id;
+        saveState();
         closeContextMenu();
       };
       nodeContextMenu.appendChild(actBtn);
+
+      const deactBtn = document.createElement('button');
+      deactBtn.type = 'button';
+      deactBtn.className = 'ctx-item' + (isDeact ? ' active-state' : '');
+      deactBtn.innerHTML = `<span>${tr.ctxDeactivate}</span><span>○</span>`;
+      deactBtn.onclick = () => {
+        pushUndoSnapshot();
+        node.focusState = 'deactivated';
+        if (activatedNodeId === node.id) activatedNodeId = null;
+        saveState();
+        closeContextMenu();
+      };
+      nodeContextMenu.appendChild(deactBtn);
 
       const sep1 = document.createElement('div');
       sep1.className = 'ctx-sep';
